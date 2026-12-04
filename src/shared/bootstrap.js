@@ -1,5 +1,5 @@
 // Interface:
-// Exports: initPageLoop, stopWaiting, runPageProcessing, schedulePageProcessing, watchCurrentPage
+// Exports: initPageLoop, stopWaiting, schedulePageProcessing, watchCurrentPage
 // Options: initPageLoop receives the site's context once — processPage (the site's processCurrentPage), attributeFilter list, characterData flag, and discoveryTimeoutMs from CONFIG.
 // Invariants: the observer/timer lets live here; stopWaiting resets all of them.
 // Error modes: runPageProcessing catches processPage failures and force-dismisses the loader.
@@ -34,7 +34,7 @@ export const stopWaiting = () => {
   }
 }
 
-export const runPageProcessing = () => {
+const runPageProcessing = () => {
   // Ignore our own DOM changes while allowing late site content to be retried.
   pageObserver?.disconnect()
   try {

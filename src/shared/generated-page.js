@@ -31,7 +31,7 @@ const isDownloadHref = (value) => {
 
 // Use hostname boundaries rather than substring matching: a URL mentioning
 // these domains in a query or path must not acquire their server identity.
-export const getGeneratedMirrorDetails = (href) => {
+const getGeneratedMirrorDetails = (href) => {
   try {
     const host = new URL(href).hostname.toLowerCase()
     if (host === "video-downloads.googleusercontent.com") {

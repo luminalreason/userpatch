@@ -6,7 +6,7 @@ A collection of browser userscripts by **luminalreason** that make link-shortene
 
 | Script               | Version | Description                                                                                                                                |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| [hubfamily-redesign] | 0.6.1   | Redesigns 4K-HDHub, HDHub4u, HUBLinks, HubCloud, and HubCDN, shows server links in place, and handles wait pages and outdated share links. |
+| [hubfamily-redesign] | 0.6.2   | Redesigns 4K-HDHub, HDHub4u, HUBLinks, HubCloud, and HubCDN, shows server links in place, and handles wait pages and outdated share links. |
 | [hub-helper]         | 0.3.4   | Skips link shortener wait pages, updates old HubCloud and HubDrive links, and returns a reloaded download tab to its share page.           |
 | [xd-helper]          | 0.1.0   | Clicks through XD wait pages for you, so you don't have to.                                                                                |
 

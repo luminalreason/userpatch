@@ -1,10 +1,10 @@
 // Interface:
-// Exports: makeSvgDataUri, HUBCLOUD_LOGO_DATA_URI, HUBDRIVE_LOGO_DATA_URI
+// Exports: HUBCLOUD_LOGO_DATA_URI, HUBDRIVE_LOGO_DATA_URI
 // Options: makeSvgDataUri takes trusted SVG source for dependency-free marks.
 // Invariants: marks are encoded inline; importing performs no DOM or network work.
 // Error modes: encoding errors propagate for malformed SVG input strings.
 
-export const makeSvgDataUri = (svg) =>
+const makeSvgDataUri = (svg) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
 const HUBCLOUD_LOGO_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.043 0.659 177.311 122.029" width="177" height="123">

@@ -8,11 +8,6 @@ export const KUMO_PRIMARY_BUTTON_TOKENS = `
   --userpatch-btn-color: #fff;
 `
 
-export const KUMO_MUTED_BUTTON_TOKENS = `
-  --userpatch-btn-bg: color-mix(in oklch, var(--maia-muted, var(--secondary)), var(--maia-foreground, var(--foreground)) 10%);
-  --userpatch-btn-color: var(--maia-foreground, var(--foreground));
-`
-
 export const KUMO_BUTTON_PAINT = `
   --userpatch-button-base: var(--userpatch-btn-bg, light-dark(#fff, #27272a));
   --userpatch-button-highlight: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 50%));

@@ -11,9 +11,9 @@ import {
 } from "./icons.js"
 import { DIALOG_ID, MIRROR_THEMES, TRIGGER_ID } from "./mirror-rows.js"
 
-export let supportsDisplayTransition
+let supportsDisplayTransition
 
-export const canTransitionDisplay = () => {
+const canTransitionDisplay = () => {
   if (supportsDisplayTransition !== undefined) {
     return supportsDisplayTransition
   }
@@ -42,11 +42,11 @@ export const canTransitionDisplay = () => {
   return supportsDisplayTransition
 }
 
-export const supportsDiscreteDialogExit = () => {
+const supportsDiscreteDialogExit = () => {
   return window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay()
 }
 
-export const isDialogBackdropClick = (event, dialog) => {
+const isDialogBackdropClick = (event, dialog) => {
   if (event.target !== dialog) {
     return false
   }
@@ -59,7 +59,7 @@ export const isDialogBackdropClick = (event, dialog) => {
   )
 }
 
-export const openMirrorGuideDialog = () => {
+const openMirrorGuideDialog = () => {
   const dialog = document.getElementById(DIALOG_ID)
   if (dialog instanceof HTMLDialogElement) {
     if (dialog.open) {
@@ -74,7 +74,7 @@ export const openMirrorGuideDialog = () => {
   }
 }
 
-export const closeMirrorGuideDialog = () => {
+const closeMirrorGuideDialog = () => {
   const dialog = document.getElementById(DIALOG_ID)
   if (
     !(dialog instanceof HTMLDialogElement) ||

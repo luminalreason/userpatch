@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HubFamily Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.1
+// @version      0.6.2
 // @description  A unified, responsive redesign for the Hub family, with consistent system-themed layouts, movie and series details, screenshot viewing, quality filters, inline server links, and automatic wait-page and outdated-share handling.
 // @author       luminalreason
 // @match        *://*/*
@@ -1068,7 +1068,6 @@ if (new RegExp("^.*://4khdhub\\.one/.*$").test(location.href)) {
 
     // src/shared/page-loader.js
     const PAGE_LOADER_ID = "userpatch-page-loader"
-    const PAGE_LOADER_HIDDEN_CLASS = "userpatch-page-loader-hidden"
     const PAGE_SPINNER_CLASS = "userpatch-page-spinner"
     let revealPending = false
     const showRedesignLoader = (hostPattern) => {
@@ -1088,7 +1087,7 @@ if (new RegExp("^.*://4khdhub\\.one/.*$").test(location.href)) {
         revealPending = false
         return
       }
-      if (revealPending || !document.getElementById("userpatch-page-loader")) {
+      if (revealPending || !document.getElementById(PAGE_LOADER_ID)) {
         return
       }
       revealPending = true
@@ -2993,10 +2992,6 @@ html.userpatch-maia.userpatch-detail-page .userpatch-detail-tabs .userpatch-qual
   );
   --userpatch-btn-color: #fff;
 `
-    const KUMO_MUTED_BUTTON_TOKENS = `
-  --userpatch-btn-bg: color-mix(in oklch, var(--maia-muted, var(--secondary)), var(--maia-foreground, var(--foreground)) 10%);
-  --userpatch-btn-color: var(--maia-foreground, var(--foreground));
-`
     const KUMO_BUTTON_PAINT = `
   --userpatch-button-base: var(--userpatch-btn-bg, light-dark(#fff, #27272a));
   --userpatch-button-highlight: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 50%));
@@ -4811,14 +4806,16 @@ html.userpatch-generated-page :is(.note, .note-text) {
       if (!page?.root) {
         return null
       }
-      const share = getRelayShareUrl(page) || canonicalShareUrl(page.url.href)
-      if (share?.hostname === host) {
+      const share = getRelayShareUrl(page) || page.url
+      if (provider === "HubCloud" && isHubCloudRecoveryUrl(share)) {
         return share
       }
+      const canonical = canonicalShareUrl(share.href)
+      if (canonical?.hostname === host) {
+        return canonical
+      }
       const targetPage =
-        share && share.href !== page.url.href
-          ? await readProviderPage(share)
-          : page
+        share.href !== page.url.href ? await readProviderPage(share) : page
       for (const anchor of targetPage?.root?.querySelectorAll("a[href]") ||
         []) {
         const linkedShare = canonicalShareUrl(
@@ -5451,6 +5448,9 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-results {
 }
 html.userpatch-maia .userpatch-fetch-results > :is([role="status"], .userpatch-fetch-output):empty {
   display: none;
+}
+html.userpatch-maia .userpatch-fetch-results > [role="status"] {
+  color: light-dark(#a51029, #ff9ca5) !important;
 }
 html.userpatch-maia .userpatch-fetch-results:has([role="status"]:empty):has(.userpatch-fetch-output:empty) {
   display: none;
@@ -12033,11 +12033,14 @@ ${systemThemeCss(true)}
         return ""
       }
       const [, , , episode, name = ""] = match
-      if (/^(?:S\d+E\d+|E\d+|\d+\b|[-+&])/i.test(name)) {
+      const decimalTitle = /^[1-9]\d*\.\d+$/.test(name)
+      if (!decimalTitle && /^(?:S\d+E\d+|E\d+|\d+\b|[-+&])/i.test(name)) {
         return ""
       }
       const number = Number(episode.slice(1))
-      const episodeName = name.replaceAll(/[.\s]+/g, " ").trim()
+      const episodeName = decimalTitle
+        ? name
+        : name.replaceAll(/[.\s]+/g, " ").trim()
       const repeatedLabel = episodeName.match(/^episode\s+(\d+)$/i)
       return !episodeName || Number(repeatedLabel?.[1]) === number
         ? `Episode ${number}`
@@ -17165,7 +17168,6 @@ html.userpatch-generated-page :is(.note, .note-text) {
 
     // src/shared/page-loader.js
     const PAGE_LOADER_ID = "userpatch-page-loader"
-    const PAGE_LOADER_HIDDEN_CLASS = "userpatch-page-loader-hidden"
     const PAGE_SPINNER_CLASS = "userpatch-page-spinner"
     let revealPending = false
     const showRedesignLoader = (hostPattern) => {
@@ -17185,7 +17187,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
         revealPending = false
         return
       }
-      if (revealPending || !document.getElementById("userpatch-page-loader")) {
+      if (revealPending || !document.getElementById(PAGE_LOADER_ID)) {
         return
       }
       revealPending = true
@@ -17681,14 +17683,16 @@ html.userpatch-generated-page :is(.note, .note-text) {
       if (!page?.root) {
         return null
       }
-      const share = getRelayShareUrl(page) || canonicalShareUrl(page.url.href)
-      if (share?.hostname === host) {
+      const share = getRelayShareUrl(page) || page.url
+      if (provider === "HubCloud" && isHubCloudRecoveryUrl(share)) {
         return share
       }
+      const canonical = canonicalShareUrl(share.href)
+      if (canonical?.hostname === host) {
+        return canonical
+      }
       const targetPage =
-        share && share.href !== page.url.href
-          ? await readProviderPage(share)
-          : page
+        share.href !== page.url.href ? await readProviderPage(share) : page
       for (const anchor of targetPage?.root?.querySelectorAll("a[href]") ||
         []) {
         const linkedShare = canonicalShareUrl(
@@ -18086,6 +18090,34 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
 
     // src/hubcloud/inline-links.js
+    const checkedMirrorUrls = new WeakMap()
+    const resolveVisiblePlayableMirrors = () => {
+      for (const link of document.querySelectorAll(
+        `a.${BUTTON_MAIN_CLASS}[data-mirror-type="10gbps"][href]`
+      )) {
+        const url = link.href
+        if (
+          link.dataset.userpatchDirectMirror === "true" ||
+          checkedMirrorUrls.get(link) === url
+        ) {
+          continue
+        }
+        checkedMirrorUrls.set(link, url)
+        void resolvePlayableMirror({
+          url,
+          variant: "10gbps",
+        }).then((mirror) => {
+          if (!mirror.playable || !link.isConnected || link.href !== url) {
+            return
+          }
+          link.dataset.userpatchDirectMirror = "true"
+          link.href = mirror.url
+          link
+            .querySelector("svg")
+            ?.replaceWith(createLucideIcon$1("arrow-down-to-line"))
+        })
+      }
+    }
     const enableInlineLinks = () => {
       if (typeof GM_xmlhttpRequest !== "function") {
         return
@@ -18367,10 +18399,6 @@ html.userpatch-generated-page :is(.note, .note-text) {
   );
   --userpatch-btn-color: #fff;
 `
-    const KUMO_MUTED_BUTTON_TOKENS = `
-  --userpatch-btn-bg: color-mix(in oklch, var(--maia-muted, var(--secondary)), var(--maia-foreground, var(--foreground)) 10%);
-  --userpatch-btn-color: var(--maia-foreground, var(--foreground));
-`
     const KUMO_BUTTON_PAINT = `
   --userpatch-button-base: var(--userpatch-btn-bg, light-dark(#fff, #27272a));
   --userpatch-button-highlight: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 50%));
@@ -18628,6 +18656,9 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-results {
 }
 html.userpatch-maia .userpatch-fetch-results > :is([role="status"], .userpatch-fetch-output):empty {
   display: none;
+}
+html.userpatch-maia .userpatch-fetch-results > [role="status"] {
+  color: light-dark(#a51029, #ff9ca5) !important;
 }
 html.userpatch-maia .userpatch-fetch-results:has([role="status"]:empty):has(.userpatch-fetch-output:empty) {
   display: none;
@@ -22478,6 +22509,7 @@ ${systemThemeCss()}
         normalizeActionButtons()
         normalizeLucideIcons()
         wrapDownloadButtons()
+        resolveVisiblePlayableMirrors()
         removeClutter()
         return true
       }
@@ -23799,6 +23831,245 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
         .replaceAll(/\s+/g, " ")
         .trim()
 
+    // src/shared/provider-logos.js
+    const makeSvgDataUri$1 = (svg) =>
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    const HUBCLOUD_LOGO_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.043 0.659 177.311 122.029" width="177" height="123">
+  <defs>
+    <linearGradient id="grad-left" gradientUnits="userSpaceOnUse" x1="31.00" y1="47.00" x2="11.00" y2="117.00">
+      <stop offset="0" stop-color="#00aaef"/>
+      <stop offset="1" stop-color="#0084e9"/>
+    </linearGradient>
+    <linearGradient id="grad-cyan" gradientUnits="userSpaceOnUse" x1="82.00" y1="-6.00" x2="59.60" y2="101.00">
+      <stop offset="0" stop-color="#00f1f2"/>
+      <stop offset="1" stop-color="#00a5ec"/>
+    </linearGradient>
+    <linearGradient id="grad-mid" gradientUnits="userSpaceOnUse" x1="138.00" y1="0.00" x2="65.30" y2="103.00">
+      <stop offset="0" stop-color="#00d5f2"/>
+      <stop offset="1" stop-color="#0064e3"/>
+    </linearGradient>
+    <linearGradient id="grad-white" gradientUnits="userSpaceOnUse" x1="123.00" y1="51.00" x2="123.00" y2="121.00" gradientTransform="matrix(1, 0, 0, 1.001083, 0, -0.055333)">
+      <stop offset="0" stop-color="#fcfafb"/>
+      <stop offset="1" stop-color="#f7f7f7"/>
+    </linearGradient>
+    <path id="left-blue-path" d="M 39.20 44.60 A 38.99 38.99 0 0 0 33.22 122.10 L 71.00 122.10 L 71.00 44.60 Z"/>
+    <path id="cyan-dome-path" d="M 128.40 27.85 C 118.50 11.20, 100.50 0.93, 82.50 1.05 C 53.60 0.02, 28.14 26.14, 27.57 54.50 C 26.56 70.83, 36.41 86.79, 51.31 93.50 C 58.00 96.40, 66.00 98.00, 78.00 98.60 L 113.00 69.00 Z"/>
+    <path id="mid-blue-path" d="M 131.80 27.73 L 128.40 27.85 C 99.62 27.66, 73.17 48.02, 63.30 74.50 C 57.02 89.28, 56.34 107.24, 64.40 122.10 L 145.00 122.10 L 169.17 98.00 A 45.07 45.07 0 0 0 131.80 27.73 Z"/>
+    <path id="white-cloud-path" d="M 96.00 122.05 C 83.84 120.65, 73.97 109.64, 73.33 96.30 A 24.98 24.98 0 0 1 96.06 71.41 A 28.49 28.49 0 0 1 150.56 71.19 A 25.30 25.30 0 0 1 168.43 102.55 A 28.55 28.55 0 0 1 143.00 122.05 Z"/>
+    <clipPath id="blue-silhouette">
+      <path d="M 39.20 44.60 A 38.99 38.99 0 0 0 33.22 122.10 L 71.00 122.10 L 71.00 44.60 Z"/>
+      <path d="M 128.40 27.85 C 118.50 11.20, 100.50 0.93, 82.50 1.05 C 53.60 0.02, 28.14 26.14, 27.57 54.50 C 26.56 70.83, 36.41 86.79, 51.31 93.50 C 58.00 96.40, 66.00 98.00, 78.00 98.60 L 113.00 69.00 Z"/>
+      <path d="M 131.80 27.73 L 128.40 27.85 C 99.62 27.66, 73.17 48.02, 63.30 74.50 C 57.02 89.28, 56.34 107.24, 64.40 122.10 L 145.00 122.10 L 169.17 98.00 A 45.07 45.07 0 0 0 131.80 27.73 Z"/>
+    </clipPath>
+    <filter id="white-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="blur"/>
+      <feOffset in="blur" dx="-0.6" dy="-0.2" result="offsetBlur"/>
+      <feFlood flood-color="#001950" flood-opacity="0.42" result="shadowColor"/>
+      <feComposite in="shadowColor" in2="offsetBlur" operator="in"/>
+    </filter>
+  </defs>
+  <path d="M 39.20 44.60 A 38.99 38.99 0 0 0 33.22 122.10 L 71.00 122.10 L 71.00 44.60 Z" fill="url(#grad-left)"/>
+  <path d="M 128.40 27.85 C 118.50 11.20, 100.50 0.93, 82.50 1.05 C 53.60 0.02, 28.14 26.14, 27.57 54.50 C 26.56 70.83, 36.41 86.79, 51.31 93.50 C 58.00 96.40, 66.00 98.00, 78.00 98.60 L 113.00 69.00 Z" fill="url(#grad-cyan)"/>
+  <path d="M 131.80 27.73 L 128.40 27.85 C 99.62 27.66, 73.17 48.02, 63.30 74.50 C 57.02 89.28, 56.34 107.24, 64.40 122.10 L 145.00 122.10 L 169.17 98.00 A 45.07 45.07 0 0 0 131.80 27.73 Z" fill="url(#grad-mid)"/>
+  <path d="M 58.52 95.50 C 64.00 97.40, 70.00 98.20, 79.00 98.80 L 90.00 122.10 L 64.40 122.10 C 59.92 113.83, 58.14 104.61, 58.52 95.50 Z" fill="#005fd8"/>
+  <g clip-path="url(#blue-silhouette)">
+    <path d="M 96.00 122.05 C 83.84 120.65, 73.97 109.64, 73.33 96.30 A 24.98 24.98 0 0 1 96.06 71.41 A 28.49 28.49 0 0 1 150.56 71.19 A 25.30 25.30 0 0 1 168.43 102.55 A 28.55 28.55 0 0 1 143.00 122.05 Z" fill="#000000" filter="url(#white-shadow)"/>
+  </g>
+  <path d="M 96 122.127 C 83.84 120.725 73.97 109.703 73.33 96.349 C 73.324 83.406 83.184 72.598 96.06 71.432 C 102.375 50.406 129.058 44.108 144.089 60.096 C 147.064 63.259 149.277 67.061 150.56 71.212 C 164.237 74.834 172.289 88.98 168.43 102.606 C 164.745 113.711 156.691 121.445 145.022 122.127 L 96 122.127 Z" fill="url(#grad-white)" style=""/>
+</svg>`
+    const HUBCLOUD_LOGO_DATA_URI = makeSvgDataUri$1(HUBCLOUD_LOGO_SVG)
+    const HUBDRIVE_LOGO_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 249 249" width="249" height="249">
+  <defs>
+    <linearGradient id="bg-blue" gradientUnits="userSpaceOnUse" x1="35.36" y1="35.07" x2="165.36" y2="165.07">
+      <stop offset="0" stop-color="#5492f0"/>
+      <stop offset="1" stop-color="#468aef"/>
+    </linearGradient>
+    <linearGradient id="long-shadow" gradientUnits="userSpaceOnUse" x1="116.86" y1="162.07" x2="156.86" y2="231.37">
+      <stop offset="0" stop-color="#001450" stop-opacity="0.068"/>
+      <stop offset="1" stop-color="#001450" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="circle-clip">
+      <circle cx="124.50" cy="124.50" r="123.88"/>
+    </clipPath>
+  </defs>
+  <circle cx="124.50" cy="124.50" r="123.88" fill="url(#bg-blue)"/>
+  <g clip-path="url(#circle-clip)">
+    <path d="M 310.50 227.06 L 160.50 77.06 A 50.95 50.95 0 0 1 175.12 107.56 A 33.99 33.99 0 1 1 175.18 175.54 L 79.38 175.54 A 39.62 39.62 0 0 1 51.36 163.94 L 201.36 313.94 Z" fill="url(#long-shadow)"/>
+  </g>
+  <path d="M 175.18 175.54 L 79.38 175.54 A 39.62 39.62 0 0 1 76.32 96.42 A 50.95 50.95 0 0 1 175.12 107.56 A 33.99 33.99 0 1 1 175.18 175.54 Z M 108.39 97.26 H 141.59 V 125.44 H 158.42 L 125.09 158.69 L 91.83 125.44 H 108.39 Z" fill="#ffffff" fill-rule="evenodd"/>
+</svg>`
+    const HUBDRIVE_LOGO_DATA_URI = makeSvgDataUri$1(HUBDRIVE_LOGO_SVG)
+    const HUBCDN_LOGO_SVG = String.raw`<svg width="216" height="260" viewBox="0 0 216 260" xmlns="http://www.w3.org/2000/svg"><title>undraw_handcrafts_heart</title><g fill="none"><path d="M94.612 259.442c-52.87-27.61-89.83-83.546-94.497-143.008-2.677-34.116 42-57.722 73.18-43.618s45.416 52.377 42.057 86.433c-3.36 34.055-20.522 64.984-20.74 100.193" fill="#b9fff4"/><path d="m180.8 59.136-.002-.002.022.057.002.002z" fill="#000"/><path d="M210.18 49.32c-9.959-27.16-41.17-31.961-64.158-17.966a102 102 0 0 0-10.83 7.159C126.986 22.216 114.311 6.342 96.626.665c-18.734-3.47-38.053 7.13-50.715 20.369C34.808 33.217 29.554 49.242 23.814 64.39c-7.425 19.42-5.637 40.524-.681 60.308 5.518 24.51 19.25 46.018 34.14 65.883 17.341 23.568 36.811 45.456 55.79 67.695-16.404-27.606-34.051-54.514-48.789-83.074-9.574-18.305-15.647-32.086-19.093-55.445a155 155 0 0 1-1.548-21.374c.179-8.247.613-8.191.746-9.59 2.97-15.129 15.054-38.773 20.212-45.34a39 39 0 0 1 4.92-4.745 27 27 0 0 1 3.381-2.086c4.253-2.02 2.698-2 12.054-4.589h.004c.699-.03 1.345-.032 1.868-.023.23.134.461.265.686.407 8.802 8.28 6.196 6.106 10.328 11.3l1.05 1.484a87.4 87.4 0 0 1 6.546 11.272c1.768 2.63 7.162 26.82 29.194 21.615a28.8 28.8 0 0 0 10.114-5.904 574 574 0 0 0 7.158-5.542c2.509-1.853 7.729-5.67 9.68-6.699a48 48 0 0 1 5.05-2.73 40 40 0 0 1 6.261-1.897c.41-.025.818-.085 1.228-.079.167.002.332.031.498.037.793.196 1.903.478 3.011.821.21.12.422.236.627.365a34 34 0 0 1 1.71 1.71q.766 1.148 1.387 2.381c1.5 4.087 2.738 8.265 3.704 12.51 3.598 14.583 2.86 25.085.322 37.42-10.04 46.747-36.895 82.132-64.628 125.968a621 621 0 0 1-9.546 13.878c10.995-10.373 21.466-21.286 31.577-32.52 21.612-23.877 43.757-47.96 57.517-77.437 7.013-14.537 13.001-29.855 14.723-46.011a112.4 112.4 0 0 0-4.835-45.038" fill="#6366f1"/></g></svg>`
+    const HUBCDN_LOGO_DATA_URI = makeSvgDataUri$1(HUBCDN_LOGO_SVG)
+    const GDFLIX_LOGO_DATA_URI = makeSvgDataUri$1(
+      String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 13.5 100 100"><defs><clipPath id="a"><rect x="14" y="13.5" width="100" height="100" rx="22" ry="22"/></clipPath></defs><g clip-path="url(#a)"><path fill="#377ef0" d="M14 13.5h100v100H14z"/><path fill="#52b529" d="M14 13.5v100l12-3.5 19-32 19-32-17-32.5z"/><path fill="#f8c63d" d="M47 13.5h67V78H83L64 46z"/><path fill="#439422" d="M47 13.5 64 46h-7z"/><path fill="#2d67c5" d="m26 110 19-32h8z"/><path fill="#d5a425" d="M114 78H83v-6z"/><path fill="#fff" d="m64 46 19 32H45z"/></g></svg>`
+    )
+    const GOFILE_LOGO_DATA_URI = makeSvgDataUri$1(
+      String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 55 294.5 189"><g fill="#e7af1e"><path d="M139 118h9v36h-12v-19.5l3-12z"/><path d="m40 128 99-5.5-3 12z"/></g><path fill="#e6e7e8" d="m74 62 83-5.5-2 11.5zm49 21 30-4-1 8zm35-28h98c0 13-2.5 27-5.5 35.5 14.5.5 27.5 2 37.5 3.5l-2 56H145z"/><path d="m256 55 32 39c-10-1.5-23-3-37.5-3.5C253.5 82 256 68 256 55" fill="#bdbfc1"/><g fill="#e7af1e"><path d="m77 167 38-4 1 8zM1 203l117-4 2 8z"/><path d="M114.5 154H168l20-17h107.5l-28 107h-144z"/></g></svg>`
+    )
+
+    // src/hdhub4u/provider-marks.js
+    const HUB_PROVIDERS = Object.freeze([
+      Object.freeze({
+        name: "HubCloud",
+        slug: "hubcloud",
+        logo: HUBCLOUD_LOGO_DATA_URI,
+      }),
+      Object.freeze({
+        name: "HubDrive",
+        slug: "hubdrive",
+        logo: HUBDRIVE_LOGO_DATA_URI,
+      }),
+      Object.freeze({
+        name: "HubCDN",
+        slug: "hubcdn",
+        logo: HUBCDN_LOGO_DATA_URI,
+      }),
+    ])
+    /**
+     * Resolves a download link to its provider entry. Host prefixes win because
+     * the domains rotate TLDs constantly (hubcloud.pw, hubcloud.mov, ...); when
+     * the host is masked by a redirect service, a provider name in the link
+     * text is still identifiable. Returns null for anything else.
+     */
+    const getHubProvider = (href, text = "") => {
+      let host = ""
+      try {
+        host = new URL(href, location.href).hostname.toLowerCase()
+      } catch {}
+      for (const provider of HUB_PROVIDERS) {
+        if (new RegExp(`(?:^|\\.)${provider.slug}\\.`).test(host)) {
+          return provider
+        }
+      }
+      const label = text.toLowerCase()
+      for (const provider of HUB_PROVIDERS) {
+        if (label.includes(provider.slug)) {
+          return provider
+        }
+      }
+      return null
+    }
+
+    // src/hdhub4u/download-parsing.js
+    const extractSize = (text) => {
+      const match = text.match(/(\d[\d.,]*)\s*(GB|MB)\b/i)
+      return match ? `${match[1]}${match[2].toUpperCase()}` : ""
+    }
+    const cleanRowTitle = (text, size) => {
+      let out = size ? text.replace(size, " ") : text
+      out = out.replaceAll(/\[([^[\]]*)\]/g, (_match, inner) => {
+        const cleaned = normalizeText(inner.replaceAll(/[-–—|]/g, " "))
+        return cleaned ? ` ${cleaned} ` : " "
+      })
+      out = out.replaceAll(/\p{Extended_Pictographic}/gu, " ")
+      out = out.replaceAll(/\s*[-–—|]\s*$/g, "")
+      return normalizeText(out)
+    }
+    const RELEASE_PROVIDERS = Object.freeze({
+      drive: {
+        label: "Drive",
+        icon: "download",
+      },
+      instant: {
+        label: "Instant",
+        icon: "zap",
+      },
+      watch: {
+        label: "Watch online",
+        icon: "play",
+      },
+      download: {
+        label: "Download",
+        icon: "download",
+      },
+    })
+    const classifyHost = (href) => {
+      try {
+        const host = new URL(href, location.href).hostname.toLowerCase()
+        if (/(?:^|\.)hubdrive\./.test(host)) {
+          return "drive"
+        }
+        if (/(?:^|\.)hubcdn\./.test(host)) {
+          return "instant"
+        }
+        if (/(?:^|\.)(?:playdrive|hdstream4u)\./.test(host)) {
+          return "watch"
+        }
+        return ""
+      } catch {
+        return ""
+      }
+    }
+    const isReleaseAnchor = (anchor) => {
+      try {
+        if (!/^https?:/i.test(anchor.getAttribute("href") || "")) {
+          return false
+        }
+        const url = new URL(anchor.href, location.href)
+        if (url.origin === location.origin) {
+          return false
+        }
+        const text = normalizeText(anchor.textContent)
+        return (
+          /(?:hubdrive|hubcdn|playdrive|hdstream4u|greenmotors|4khdhub)\./.test(
+            url.hostname.toLowerCase()
+          ) ||
+          /download|watch|trailer|(?:^|[^a-z0-9])(?:2160p|1080p|720p|480p|4k)(?=$|[^a-z0-9])|[\d.]+\s*(?:gb|mb)\b/i.test(
+            text
+          )
+        )
+      } catch {
+        return false
+      }
+    }
+    const parseReleaseAnchor = (anchor) => {
+      const text = normalizeText(anchor.textContent)
+      const href = anchor.href
+      const size = extractSize(text)
+      const title = cleanRowTitle(text, size) || text
+      const isWatch =
+        /watch|player/i.test(text) || classifyHost(href) === "watch"
+      const external = /4khdhub\.one/i.test(href)
+      const hubProvider = getHubProvider(href, text)
+      return {
+        title,
+        href,
+        size,
+        isWatch,
+        external,
+        audio: "",
+        provider: hubProvider,
+      }
+    }
+    const classifyEpisodeLink = (anchor) => {
+      const text = normalizeText(anchor.textContent)
+      const lower = text.toLowerCase()
+      let kind = classifyHost(anchor.href)
+      if (!kind) {
+        if (/watch/.test(lower)) {
+          kind = "watch"
+        } else {
+          kind = "download"
+        }
+      }
+      let host = ""
+      try {
+        host = new URL(anchor.href, location.href).hostname
+      } catch {}
+      const provider = RELEASE_PROVIDERS[kind] || RELEASE_PROVIDERS.download
+      const hubProvider = getHubProvider(anchor.href, text)
+      return {
+        href: anchor.href,
+        kind,
+        icon: provider.icon,
+        provider: hubProvider,
+        tooltip: hubProvider
+          ? hubProvider.name
+          : `${provider.label}${host ? ` · ${host}` : ""}`,
+      }
+    }
+
     // src/shared/4khdhub-icon.js
     const SITE_ICON_SVG$1 = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="17.94 17.564 152.818 156.906" width="192" height="192">
   <defs>
@@ -23893,83 +24164,6 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
     })
     const IMDB_PRIMARY_LOGO_DATA_URI =
       "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEzMCAxMjIgNjYzIDI1NiI+PHBhdGggZmlsbD0iI2Y1YzUxOCIgZD0iTTE5NyAxMjIuN3YyNTUuNGgtNjYuMlYxMjIuN3ptMTQxLjQgMC0xNS4zIDExOS40LTkuNC02NC45Yy0yLjgtMjAuOC01LjQtMzktOC01NC41aC04NS45djI1NS40aDU4LjFsLjMtMTY4LjYgMjQuNCAxNjguNkgzNDRsMjMuMy0xNzIuM3YxNzIuM2g1OC4xVjEyMi43aC04Ni43Wm0xMDkuMyAyNTUuNFYxMjIuN2g0OS40YzMyLjEgMCA1MC42IDEuNSA2MS45IDQuNXMxOS45IDcuOCAyNS43IDE0LjVjNiA2LjcgOS43IDE0LjIgMTEuMSAyMi40IDEuNCA4LjMgMi40IDI0LjUgMi40IDQ4Ljd2ODkuNmMwIDIyLjktMS4yIDM4LjMtMy41IDQ1LjktMi4xIDcuNy01LjkgMTMuNy0xMS4zIDE4LjEtNS4zIDQuNS0xMiA3LjQtMTkuOCA5LjItNy45IDEuNy0xOS44IDIuNi0zNS43IDIuNmgtODAuNFptNjYuMi0yMTEuN1YzMzRjOS41IDAgMTUuNC0xLjkgMTcuNi01LjdzMy40LTE0LjIgMy40LTMxLjN2LTk4LjljMC0xMS41LS40LTE4LjktMS4xLTIyLjJzLTIuNS01LjctNS4xLTcuMmMtMi42LTEuNi03LjYtMi4zLTE0LjctMi4zWm0xNzAuOC00My43djgzLjFjNS4zLTYuMSAxMS4zLTEwLjYgMTcuNy0xMy42IDYuNi0zLjEgMTYuMy00LjYgMjMuOS00LjZzMTYuNCAxLjQgMjIuOSA0LjFjNi40IDIuNyAxMS4zIDYuNiAxNC43IDExLjUgMy4zIDUgNS40IDkuOCA2LjEgMTQuNXMxIDE0LjcgMSAzMC4ydjcxLjdjMCAxNS4yLTEgMjYuNi0zLjEgMzQuMi0yIDcuNC02LjggMTQtMTQuNSAxOS40LTcuNiA1LjYtMTYuNyA4LjMtMjcuMSA4LjNzLTE3LjItMS42LTIzLjgtNC44Yy02LjYtMy40LTEyLjUtOC4yLTE3LjgtMTQuN2wtNC4yIDE2LjJoLTU5LjdWMTIyLjd6bTIyLjQgMTI4YzAtMTAuOC0uNy0xNy44LTIuMS0yMS4yLTEuNC0zLjItNi44LTUtMTAuOS01cy02LjQgMS41LTcuNyA0LjNjLTEuMSAzLTEuNyAxMC4yLTEuNyAyMS44djY3LjVjMCAxMS4zLjcgMTguNCAyIDIxLjUgMS40IDMuMiA0IDQuNyA3LjkgNC43czkuNC0xLjYgMTAuNy00LjhjMS4yLTMuMiAxLjktMTEuMSAxLjktMjMuNHYtNjUuNVoiLz48L3N2Zz4="
-
-    // src/shared/provider-logos.js
-    const makeSvgDataUri$1 = (svg) =>
-      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-    const HUBCLOUD_LOGO_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.043 0.659 177.311 122.029" width="177" height="123">
-  <defs>
-    <linearGradient id="grad-left" gradientUnits="userSpaceOnUse" x1="31.00" y1="47.00" x2="11.00" y2="117.00">
-      <stop offset="0" stop-color="#00aaef"/>
-      <stop offset="1" stop-color="#0084e9"/>
-    </linearGradient>
-    <linearGradient id="grad-cyan" gradientUnits="userSpaceOnUse" x1="82.00" y1="-6.00" x2="59.60" y2="101.00">
-      <stop offset="0" stop-color="#00f1f2"/>
-      <stop offset="1" stop-color="#00a5ec"/>
-    </linearGradient>
-    <linearGradient id="grad-mid" gradientUnits="userSpaceOnUse" x1="138.00" y1="0.00" x2="65.30" y2="103.00">
-      <stop offset="0" stop-color="#00d5f2"/>
-      <stop offset="1" stop-color="#0064e3"/>
-    </linearGradient>
-    <linearGradient id="grad-white" gradientUnits="userSpaceOnUse" x1="123.00" y1="51.00" x2="123.00" y2="121.00" gradientTransform="matrix(1, 0, 0, 1.001083, 0, -0.055333)">
-      <stop offset="0" stop-color="#fcfafb"/>
-      <stop offset="1" stop-color="#f7f7f7"/>
-    </linearGradient>
-    <path id="left-blue-path" d="M 39.20 44.60 A 38.99 38.99 0 0 0 33.22 122.10 L 71.00 122.10 L 71.00 44.60 Z"/>
-    <path id="cyan-dome-path" d="M 128.40 27.85 C 118.50 11.20, 100.50 0.93, 82.50 1.05 C 53.60 0.02, 28.14 26.14, 27.57 54.50 C 26.56 70.83, 36.41 86.79, 51.31 93.50 C 58.00 96.40, 66.00 98.00, 78.00 98.60 L 113.00 69.00 Z"/>
-    <path id="mid-blue-path" d="M 131.80 27.73 L 128.40 27.85 C 99.62 27.66, 73.17 48.02, 63.30 74.50 C 57.02 89.28, 56.34 107.24, 64.40 122.10 L 145.00 122.10 L 169.17 98.00 A 45.07 45.07 0 0 0 131.80 27.73 Z"/>
-    <path id="white-cloud-path" d="M 96.00 122.05 C 83.84 120.65, 73.97 109.64, 73.33 96.30 A 24.98 24.98 0 0 1 96.06 71.41 A 28.49 28.49 0 0 1 150.56 71.19 A 25.30 25.30 0 0 1 168.43 102.55 A 28.55 28.55 0 0 1 143.00 122.05 Z"/>
-    <clipPath id="blue-silhouette">
-      <path d="M 39.20 44.60 A 38.99 38.99 0 0 0 33.22 122.10 L 71.00 122.10 L 71.00 44.60 Z"/>
-      <path d="M 128.40 27.85 C 118.50 11.20, 100.50 0.93, 82.50 1.05 C 53.60 0.02, 28.14 26.14, 27.57 54.50 C 26.56 70.83, 36.41 86.79, 51.31 93.50 C 58.00 96.40, 66.00 98.00, 78.00 98.60 L 113.00 69.00 Z"/>
-      <path d="M 131.80 27.73 L 128.40 27.85 C 99.62 27.66, 73.17 48.02, 63.30 74.50 C 57.02 89.28, 56.34 107.24, 64.40 122.10 L 145.00 122.10 L 169.17 98.00 A 45.07 45.07 0 0 0 131.80 27.73 Z"/>
-    </clipPath>
-    <filter id="white-shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="blur"/>
-      <feOffset in="blur" dx="-0.6" dy="-0.2" result="offsetBlur"/>
-      <feFlood flood-color="#001950" flood-opacity="0.42" result="shadowColor"/>
-      <feComposite in="shadowColor" in2="offsetBlur" operator="in"/>
-    </filter>
-  </defs>
-  <path d="M 39.20 44.60 A 38.99 38.99 0 0 0 33.22 122.10 L 71.00 122.10 L 71.00 44.60 Z" fill="url(#grad-left)"/>
-  <path d="M 128.40 27.85 C 118.50 11.20, 100.50 0.93, 82.50 1.05 C 53.60 0.02, 28.14 26.14, 27.57 54.50 C 26.56 70.83, 36.41 86.79, 51.31 93.50 C 58.00 96.40, 66.00 98.00, 78.00 98.60 L 113.00 69.00 Z" fill="url(#grad-cyan)"/>
-  <path d="M 131.80 27.73 L 128.40 27.85 C 99.62 27.66, 73.17 48.02, 63.30 74.50 C 57.02 89.28, 56.34 107.24, 64.40 122.10 L 145.00 122.10 L 169.17 98.00 A 45.07 45.07 0 0 0 131.80 27.73 Z" fill="url(#grad-mid)"/>
-  <path d="M 58.52 95.50 C 64.00 97.40, 70.00 98.20, 79.00 98.80 L 90.00 122.10 L 64.40 122.10 C 59.92 113.83, 58.14 104.61, 58.52 95.50 Z" fill="#005fd8"/>
-  <g clip-path="url(#blue-silhouette)">
-    <path d="M 96.00 122.05 C 83.84 120.65, 73.97 109.64, 73.33 96.30 A 24.98 24.98 0 0 1 96.06 71.41 A 28.49 28.49 0 0 1 150.56 71.19 A 25.30 25.30 0 0 1 168.43 102.55 A 28.55 28.55 0 0 1 143.00 122.05 Z" fill="#000000" filter="url(#white-shadow)"/>
-  </g>
-  <path d="M 96 122.127 C 83.84 120.725 73.97 109.703 73.33 96.349 C 73.324 83.406 83.184 72.598 96.06 71.432 C 102.375 50.406 129.058 44.108 144.089 60.096 C 147.064 63.259 149.277 67.061 150.56 71.212 C 164.237 74.834 172.289 88.98 168.43 102.606 C 164.745 113.711 156.691 121.445 145.022 122.127 L 96 122.127 Z" fill="url(#grad-white)" style=""/>
-</svg>`
-    const HUBCLOUD_LOGO_DATA_URI = makeSvgDataUri$1(HUBCLOUD_LOGO_SVG)
-    const HUBDRIVE_LOGO_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 249 249" width="249" height="249">
-  <defs>
-    <linearGradient id="bg-blue" gradientUnits="userSpaceOnUse" x1="35.36" y1="35.07" x2="165.36" y2="165.07">
-      <stop offset="0" stop-color="#5492f0"/>
-      <stop offset="1" stop-color="#468aef"/>
-    </linearGradient>
-    <linearGradient id="long-shadow" gradientUnits="userSpaceOnUse" x1="116.86" y1="162.07" x2="156.86" y2="231.37">
-      <stop offset="0" stop-color="#001450" stop-opacity="0.068"/>
-      <stop offset="1" stop-color="#001450" stop-opacity="0"/>
-    </linearGradient>
-    <clipPath id="circle-clip">
-      <circle cx="124.50" cy="124.50" r="123.88"/>
-    </clipPath>
-  </defs>
-  <circle cx="124.50" cy="124.50" r="123.88" fill="url(#bg-blue)"/>
-  <g clip-path="url(#circle-clip)">
-    <path d="M 310.50 227.06 L 160.50 77.06 A 50.95 50.95 0 0 1 175.12 107.56 A 33.99 33.99 0 1 1 175.18 175.54 L 79.38 175.54 A 39.62 39.62 0 0 1 51.36 163.94 L 201.36 313.94 Z" fill="url(#long-shadow)"/>
-  </g>
-  <path d="M 175.18 175.54 L 79.38 175.54 A 39.62 39.62 0 0 1 76.32 96.42 A 50.95 50.95 0 0 1 175.12 107.56 A 33.99 33.99 0 1 1 175.18 175.54 Z M 108.39 97.26 H 141.59 V 125.44 H 158.42 L 125.09 158.69 L 91.83 125.44 H 108.39 Z" fill="#ffffff" fill-rule="evenodd"/>
-</svg>`
-    const HUBDRIVE_LOGO_DATA_URI = makeSvgDataUri$1(HUBDRIVE_LOGO_SVG)
-    const HUBCDN_LOGO_SVG = String.raw`<svg width="216" height="260" viewBox="0 0 216 260" xmlns="http://www.w3.org/2000/svg"><title>undraw_handcrafts_heart</title><g fill="none"><path d="M94.612 259.442c-52.87-27.61-89.83-83.546-94.497-143.008-2.677-34.116 42-57.722 73.18-43.618s45.416 52.377 42.057 86.433c-3.36 34.055-20.522 64.984-20.74 100.193" fill="#b9fff4"/><path d="m180.8 59.136-.002-.002.022.057.002.002z" fill="#000"/><path d="M210.18 49.32c-9.959-27.16-41.17-31.961-64.158-17.966a102 102 0 0 0-10.83 7.159C126.986 22.216 114.311 6.342 96.626.665c-18.734-3.47-38.053 7.13-50.715 20.369C34.808 33.217 29.554 49.242 23.814 64.39c-7.425 19.42-5.637 40.524-.681 60.308 5.518 24.51 19.25 46.018 34.14 65.883 17.341 23.568 36.811 45.456 55.79 67.695-16.404-27.606-34.051-54.514-48.789-83.074-9.574-18.305-15.647-32.086-19.093-55.445a155 155 0 0 1-1.548-21.374c.179-8.247.613-8.191.746-9.59 2.97-15.129 15.054-38.773 20.212-45.34a39 39 0 0 1 4.92-4.745 27 27 0 0 1 3.381-2.086c4.253-2.02 2.698-2 12.054-4.589h.004c.699-.03 1.345-.032 1.868-.023.23.134.461.265.686.407 8.802 8.28 6.196 6.106 10.328 11.3l1.05 1.484a87.4 87.4 0 0 1 6.546 11.272c1.768 2.63 7.162 26.82 29.194 21.615a28.8 28.8 0 0 0 10.114-5.904 574 574 0 0 0 7.158-5.542c2.509-1.853 7.729-5.67 9.68-6.699a48 48 0 0 1 5.05-2.73 40 40 0 0 1 6.261-1.897c.41-.025.818-.085 1.228-.079.167.002.332.031.498.037.793.196 1.903.478 3.011.821.21.12.422.236.627.365a34 34 0 0 1 1.71 1.71q.766 1.148 1.387 2.381c1.5 4.087 2.738 8.265 3.704 12.51 3.598 14.583 2.86 25.085.322 37.42-10.04 46.747-36.895 82.132-64.628 125.968a621 621 0 0 1-9.546 13.878c10.995-10.373 21.466-21.286 31.577-32.52 21.612-23.877 43.757-47.96 57.517-77.437 7.013-14.537 13.001-29.855 14.723-46.011a112.4 112.4 0 0 0-4.835-45.038" fill="#6366f1"/></g></svg>`
-    const HUBCDN_LOGO_DATA_URI = makeSvgDataUri$1(HUBCDN_LOGO_SVG)
-    const GDFLIX_LOGO_DATA_URI = makeSvgDataUri$1(
-      String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 13.5 100 100"><defs><clipPath id="a"><rect x="14" y="13.5" width="100" height="100" rx="22" ry="22"/></clipPath></defs><g clip-path="url(#a)"><path fill="#377ef0" d="M14 13.5h100v100H14z"/><path fill="#52b529" d="M14 13.5v100l12-3.5 19-32 19-32-17-32.5z"/><path fill="#f8c63d" d="M47 13.5h67V78H83L64 46z"/><path fill="#439422" d="M47 13.5 64 46h-7z"/><path fill="#2d67c5" d="m26 110 19-32h8z"/><path fill="#d5a425" d="M114 78H83v-6z"/><path fill="#fff" d="m64 46 19 32H45z"/></g></svg>`
-    )
-    const GOFILE_LOGO_DATA_URI = makeSvgDataUri$1(
-      String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="1 55 294.5 189"><g fill="#e7af1e"><path d="M139 118h9v36h-12v-19.5l3-12z"/><path d="m40 128 99-5.5-3 12z"/></g><path fill="#e6e7e8" d="m74 62 83-5.5-2 11.5zm49 21 30-4-1 8zm35-28h98c0 13-2.5 27-5.5 35.5 14.5.5 27.5 2 37.5 3.5l-2 56H145z"/><path d="m256 55 32 39c-10-1.5-23-3-37.5-3.5C253.5 82 256 68 256 55" fill="#bdbfc1"/><g fill="#e7af1e"><path d="m77 167 38-4 1 8zM1 203l117-4 2 8z"/><path d="M114.5 154H168l20-17h107.5l-28 107h-144z"/></g></svg>`
-    )
 
     // src/hubcloud/icons.js
     const LUCIDE_ICON_SHAPES$1 = Object.freeze({
@@ -24322,10 +24516,6 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
     color-mix(in oklch, oklch(0.5772 0.2324 260), black 10%)
   );
   --userpatch-btn-color: #fff;
-`
-    const KUMO_MUTED_BUTTON_TOKENS = `
-  --userpatch-btn-bg: color-mix(in oklch, var(--maia-muted, var(--secondary)), var(--maia-foreground, var(--foreground)) 10%);
-  --userpatch-btn-color: var(--maia-foreground, var(--foreground));
 `
     const KUMO_BUTTON_PAINT = `
   --userpatch-button-base: var(--userpatch-btn-bg, light-dark(#fff, #27272a));
@@ -26141,14 +26331,16 @@ html.userpatch-generated-page :is(.note, .note-text) {
       if (!page?.root) {
         return null
       }
-      const share = getRelayShareUrl(page) || canonicalShareUrl(page.url.href)
-      if (share?.hostname === host) {
+      const share = getRelayShareUrl(page) || page.url
+      if (provider === "HubCloud" && isHubCloudRecoveryUrl(share)) {
         return share
       }
+      const canonical = canonicalShareUrl(share.href)
+      if (canonical?.hostname === host) {
+        return canonical
+      }
       const targetPage =
-        share && share.href !== page.url.href
-          ? await readProviderPage(share)
-          : page
+        share.href !== page.url.href ? await readProviderPage(share) : page
       for (const anchor of targetPage?.root?.querySelectorAll("a[href]") ||
         []) {
         const linkedShare = canonicalShareUrl(
@@ -26781,6 +26973,9 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-results {
 }
 html.userpatch-maia .userpatch-fetch-results > :is([role="status"], .userpatch-fetch-output):empty {
   display: none;
+}
+html.userpatch-maia .userpatch-fetch-results > [role="status"] {
+  color: light-dark(#a51029, #ff9ca5) !important;
 }
 html.userpatch-maia .userpatch-fetch-results:has([role="status"]:empty):has(.userpatch-fetch-output:empty) {
   display: none;
@@ -27458,49 +27653,6 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
       detailTooltipCleanup = cleanup
     }
 
-    // src/hdhub4u/provider-marks.js
-    const HUB_PROVIDERS = Object.freeze([
-      Object.freeze({
-        name: "HubCloud",
-        slug: "hubcloud",
-        logo: HUBCLOUD_LOGO_DATA_URI,
-      }),
-      Object.freeze({
-        name: "HubDrive",
-        slug: "hubdrive",
-        logo: HUBDRIVE_LOGO_DATA_URI,
-      }),
-      Object.freeze({
-        name: "HubCDN",
-        slug: "hubcdn",
-        logo: HUBCDN_LOGO_DATA_URI,
-      }),
-    ])
-    /**
-     * Resolves a download link to its provider entry. Host prefixes win because
-     * the domains rotate TLDs constantly (hubcloud.pw, hubcloud.mov, ...); when
-     * the host is masked by a redirect service, a provider name in the link
-     * text is still identifiable. Returns null for anything else.
-     */
-    const getHubProvider = (href, text = "") => {
-      let host = ""
-      try {
-        host = new URL(href, location.href).hostname.toLowerCase()
-      } catch {}
-      for (const provider of HUB_PROVIDERS) {
-        if (new RegExp(`(?:^|\\.)${provider.slug}\\.`).test(host)) {
-          return provider
-        }
-      }
-      const label = text.toLowerCase()
-      for (const provider of HUB_PROVIDERS) {
-        if (label.includes(provider.slug)) {
-          return provider
-        }
-      }
-      return null
-    }
-
     // src/shared/provider-tooltip.js
     const setupProviderTooltip = (root) => {
       const tooltip = document.createElement("div")
@@ -27841,13 +27993,33 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
         }
         const heading = normalizeText(leadingText).replace(/[\s|–—:-]+$/, "")
         const isStandaloneLink = !heading
+        const anchorText = normalizeText(firstAnchor.textContent)
+        const releaseLabel =
+          !combined &&
+          isStandaloneLink &&
+          anchors.length === 1 &&
+          /\b(?:\d{3,4}p|4k)\b/i.test(anchorText)
+            ? anchorText
+            : ""
+        const sizeSuffix = releaseLabel.match(
+          /\s*\[\s*\d[\d.,]*\s*(?:GB|MB)\s*\]$/i
+        )
         const optionTitle = document.createElement("span")
         optionTitle.className = "userpatch-hblinks-option-title"
         optionTitle.textContent =
           (combined ? "Servers" : heading) ||
+          (sizeSuffix
+            ? releaseLabel.slice(0, sizeSuffix.index)
+            : releaseLabel) ||
           getArchiveProvider(firstAnchor.href)?.name ||
-          normalizeText(firstAnchor.textContent) ||
+          anchorText ||
           "Open link"
+        if (sizeSuffix) {
+          const size = document.createElement("span")
+          size.className = "userpatch-hblinks-option-size"
+          size.textContent = extractSize(sizeSuffix[0])
+          optionTitle.append(size)
+        }
         const actions = document.createElement("span")
         actions.className = "userpatch-hblinks-actions"
         const providerOrder = (anchor) => {
@@ -28061,7 +28233,6 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
 
     // src/shared/page-loader.js
     const PAGE_LOADER_ID = "userpatch-page-loader"
-    const PAGE_LOADER_HIDDEN_CLASS = "userpatch-page-loader-hidden"
     const PAGE_SPINNER_CLASS = "userpatch-page-spinner"
     let revealPending = false
     const showRedesignLoader = (hostPattern) => {
@@ -28081,7 +28252,7 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
         revealPending = false
         return
       }
-      if (revealPending || !document.getElementById("userpatch-page-loader")) {
+      if (revealPending || !document.getElementById(PAGE_LOADER_ID)) {
         return
       }
       revealPending = true
@@ -28783,7 +28954,15 @@ html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-option-title {
   min-inline-size: 0;
   overflow-wrap: anywhere;
   font-family: inherit !important;
+  font-size: 1.125rem !important;
   font-weight: 400 !important;
+}
+
+html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-option-size {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--maia-muted-foreground);
+  font-size: 0.875rem !important;
 }
 
 html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-actions {
@@ -31997,16 +32176,10 @@ html.userpatch-maia .userpatch-release-copy {
 
 html.userpatch-maia .userpatch-release-file-title {
   color: var(--maia-foreground);
-  font-size: 14px !important;
+  font-size: 1.125rem !important;
   font-weight: 400;
   line-height: 1.45;
   overflow-wrap: anywhere;
-}
-
-@media (min-width: 761px) {
-  html.userpatch-maia .userpatch-release-file-title {
-    font-size: 18px !important;
-  }
 }
 
 html.userpatch-maia .userpatch-release-meta {
@@ -32021,14 +32194,8 @@ html.userpatch-maia .userpatch-release-meta {
   overflow-wrap: anywhere;
 }
 
-/* The 1rem sweep inflates the plain size spans past the 14px filename on
-   small screens; keep them secondary below the desktop breakpoint. */
-@media (max-width: 760px) {
-  html.userpatch-maia
-    .userpatch-release-meta
-    > span:not(.userpatch-series-language-badge) {
-    font-size: 0.75rem !important;
-  }
+html.userpatch-maia .userpatch-release-meta > span:not(.userpatch-series-language-badge) {
+  font-size: inherit !important;
 }
 
 html.userpatch-maia .userpatch-series-language-badge {
@@ -32688,125 +32855,6 @@ ${systemThemeCss()}
       }
     }
 
-    // src/hdhub4u/download-parsing.js
-    const extractSize = (text) => {
-      const match = text.match(/(\d[\d.,]*)\s*(GB|MB)\b/i)
-      return match ? `${match[1]}${match[2].toUpperCase()}` : ""
-    }
-    const cleanRowTitle = (text, size) => {
-      let out = size ? text.replace(size, " ") : text
-      out = out.replaceAll(/\[([^[\]]*)\]/g, (_match, inner) => {
-        const cleaned = normalizeText(inner.replaceAll(/[-–—|]/g, " "))
-        return cleaned ? ` ${cleaned} ` : " "
-      })
-      out = out.replaceAll(/\p{Extended_Pictographic}/gu, " ")
-      out = out.replaceAll(/\s*[-–—|]\s*$/g, "")
-      return normalizeText(out)
-    }
-    const RELEASE_PROVIDERS = Object.freeze({
-      drive: {
-        label: "Drive",
-        icon: "download",
-      },
-      instant: {
-        label: "Instant",
-        icon: "zap",
-      },
-      watch: {
-        label: "Watch online",
-        icon: "play",
-      },
-      download: {
-        label: "Download",
-        icon: "download",
-      },
-    })
-    const classifyHost = (href) => {
-      try {
-        const host = new URL(href, location.href).hostname.toLowerCase()
-        if (/(?:^|\.)hubdrive\./.test(host)) {
-          return "drive"
-        }
-        if (/(?:^|\.)hubcdn\./.test(host)) {
-          return "instant"
-        }
-        if (/(?:^|\.)(?:playdrive|hdstream4u)\./.test(host)) {
-          return "watch"
-        }
-        return ""
-      } catch {
-        return ""
-      }
-    }
-    const isReleaseAnchor = (anchor) => {
-      try {
-        if (!/^https?:/i.test(anchor.getAttribute("href") || "")) {
-          return false
-        }
-        const url = new URL(anchor.href, location.href)
-        if (url.origin === location.origin) {
-          return false
-        }
-        const text = normalizeText(anchor.textContent)
-        return (
-          /(?:hubdrive|hubcdn|playdrive|hdstream4u|greenmotors|4khdhub)\./.test(
-            url.hostname.toLowerCase()
-          ) ||
-          /download|watch|trailer|(?:^|[^a-z0-9])(?:2160p|1080p|720p|480p|4k)(?=$|[^a-z0-9])|[\d.]+\s*(?:gb|mb)\b/i.test(
-            text
-          )
-        )
-      } catch {
-        return false
-      }
-    }
-    const parseReleaseAnchor = (anchor) => {
-      const text = normalizeText(anchor.textContent)
-      const href = anchor.href
-      const size = extractSize(text)
-      const title = cleanRowTitle(text, size) || text
-      const isWatch =
-        /watch|player/i.test(text) || classifyHost(href) === "watch"
-      const external = /4khdhub\.one/i.test(href)
-      const hubProvider = getHubProvider(href, text)
-      return {
-        title,
-        href,
-        size,
-        isWatch,
-        external,
-        audio: "",
-        provider: hubProvider,
-      }
-    }
-    const classifyEpisodeLink = (anchor) => {
-      const text = normalizeText(anchor.textContent)
-      const lower = text.toLowerCase()
-      let kind = classifyHost(anchor.href)
-      if (!kind) {
-        if (/watch/.test(lower)) {
-          kind = "watch"
-        } else {
-          kind = "download"
-        }
-      }
-      let host = ""
-      try {
-        host = new URL(anchor.href, location.href).hostname
-      } catch {}
-      const provider = RELEASE_PROVIDERS[kind] || RELEASE_PROVIDERS.download
-      const hubProvider = getHubProvider(anchor.href, text)
-      return {
-        href: anchor.href,
-        kind,
-        icon: provider.icon,
-        provider: hubProvider,
-        tooltip: hubProvider
-          ? hubProvider.name
-          : `${provider.label}${host ? ` · ${host}` : ""}`,
-      }
-    }
-
     // src/hdhub4u/detail.js
     const findPlay4uPlayer = (body, title) => {
       let candidate = null
@@ -32956,9 +33004,13 @@ ${systemThemeCss()}
         const releases = []
         const episodes = []
         const screenshots = []
+        const groupedWatchHeadings = new Set()
         let episodeHint = false
         const headingNodes = Array.from(body.querySelectorAll("h2, h3, h4, h5"))
         for (const node of headingNodes) {
+          if (groupedWatchHeadings.has(node)) {
+            continue
+          }
           const text = normalizeText(node.textContent)
           const lower = text.toLowerCase()
           if (/screen\s*-?\s*shots?/.test(lower)) {
@@ -32996,6 +33048,30 @@ ${systemThemeCss()}
           const isEpisodeRow =
             Boolean(episodeMatch) || (episodeHint && node.matches("h3, h4"))
           if (isEpisodeRow) {
+            if (episodeMatch && anchors.length) {
+              for (
+                let sibling = node.nextElementSibling;
+                sibling?.matches("h3, h4");
+                sibling = sibling.nextElementSibling
+              ) {
+                if (normalizeText(sibling.textContent) === "|") {
+                  continue
+                }
+                const playerLinks = Array.from(
+                  sibling.querySelectorAll("a[href]")
+                )
+                if (
+                  !playerLinks.length ||
+                  !playerLinks.every(
+                    (anchor) => classifyEpisodeLink(anchor).kind === "watch"
+                  )
+                ) {
+                  break
+                }
+                anchors.push(...playerLinks)
+                groupedWatchHeadings.add(sibling)
+              }
+            }
             const episodeLinks = anchors.filter((anchor) => {
               const url = URL.parse(anchor.href)
               return (
@@ -33224,7 +33300,8 @@ ${systemThemeCss()}
       }
       const hasLinksTab = !data.isSeries && data.releases.length > 0
       const hasArchiveTab =
-        data.isSeries && data.releases.some((row) => !row.external)
+        data.isSeries &&
+        data.releases.some((row) => !row.external && !row.isWatch)
       const hasEpisodesTab = data.isSeries && data.episodes.length > 0
       let activeMode = "archive"
       if (data.isSeries && !hasArchiveTab) {

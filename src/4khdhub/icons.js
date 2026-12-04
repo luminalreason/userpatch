@@ -1,6 +1,6 @@
 import { createLucideIcon as createSharedLucideIcon } from "../shared/icons.js"
 
-export const LUCIDE_ICON_SHAPES = {
+const LUCIDE_ICON_SHAPES = {
   "external-link": [
     ["path", { d: "M15 3h6v6" }],
     ["path", { d: "M10 14 21 3" }],
@@ -132,7 +132,7 @@ export const LUCIDE_ICON_SHAPES = {
   ],
 }
 
-export const LUCIDE_ICON_RULES = [
+const LUCIDE_ICON_RULES = [
   ["#menu-toggle svg", "menu"],
   ["#search-toggle svg, .search-icon, .search-icon-overlay", "search"],
   ["#theme-toggle .theme-icon", "moon"],
@@ -161,7 +161,7 @@ export const LUCIDE_ICON_RULES = [
   ["#back-to-top svg", "arrow-up"],
 ]
 
-export const applyLucideIcon = (svg, name) => {
+const applyLucideIcon = (svg, name) => {
   if (svg.dataset.userpatchLucideIcon === name) {
     return
   }

@@ -3,10 +3,41 @@ import {
   renderFetchedMirrors,
   resolvePlayableMirror,
 } from "../shared/fetch-mirrors.js"
-import { DIRECT_DOWNLOAD_BUTTON_CLASS, GUIDE_ROW_ID } from "./config.js"
+import {
+  BUTTON_MAIN_CLASS,
+  DIRECT_DOWNLOAD_BUTTON_CLASS,
+  GUIDE_ROW_ID,
+} from "./config.js"
 import { isHubCloudDownloadUrl } from "./detect.js"
 import { createLucideIcon, createSpinnerIcon } from "./icons.js"
 import { ensureMirrorGuide } from "./mirror-guide.js"
+
+const checkedMirrorUrls = new WeakMap()
+
+export const resolveVisiblePlayableMirrors = () => {
+  for (const link of document.querySelectorAll(
+    `a.${BUTTON_MAIN_CLASS}[data-mirror-type="10gbps"][href]`
+  )) {
+    const url = link.href
+    if (
+      link.dataset.userpatchDirectMirror === "true" ||
+      checkedMirrorUrls.get(link) === url
+    ) {
+      continue
+    }
+    checkedMirrorUrls.set(link, url)
+    void resolvePlayableMirror({ url, variant: "10gbps" }).then((mirror) => {
+      if (!mirror.playable || !link.isConnected || link.href !== url) {
+        return
+      }
+      link.dataset.userpatchDirectMirror = "true"
+      link.href = mirror.url
+      link
+        .querySelector("svg")
+        ?.replaceWith(createLucideIcon("arrow-down-to-line"))
+    })
+  }
+}
 
 export const enableInlineLinks = () => {
   if (typeof GM_xmlhttpRequest !== "function") {

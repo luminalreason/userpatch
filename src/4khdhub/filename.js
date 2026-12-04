@@ -1,14 +1,14 @@
 import { CONFIG } from "./config.js"
 
-export const filenameResizeHandlers = new Map()
-export const pendingFilenameMeasurements = new Map()
+const filenameResizeHandlers = new Map()
+const pendingFilenameMeasurements = new Map()
 
 export let releaseFilenameCleanups = []
-export let filenameIntersectionObserver = null
-export let filenameResizeObserver = null
-export let filenameMeasurementFrame = 0
-export let filenameFallbackResizeBound = false
-export const scheduleFilenameMeasurement = (element, update) => {
+let filenameIntersectionObserver = null
+let filenameResizeObserver = null
+let filenameMeasurementFrame = 0
+let filenameFallbackResizeBound = false
+const scheduleFilenameMeasurement = (element, update) => {
   pendingFilenameMeasurements.set(element, update)
   if (filenameMeasurementFrame) {
     return
@@ -35,7 +35,7 @@ export const scheduleFilenameMeasurement = (element, update) => {
   filenameMeasurementFrame = window.requestAnimationFrame(flush)
 }
 
-export const ensureFilenameResizeObserver = () => {
+const ensureFilenameResizeObserver = () => {
   if (filenameResizeObserver || typeof ResizeObserver === "undefined") {
     return
   }
@@ -50,13 +50,13 @@ export const ensureFilenameResizeObserver = () => {
   })
 }
 
-export const onFilenameWindowResize = () => {
+const onFilenameWindowResize = () => {
   for (const [element, update] of filenameResizeHandlers) {
     scheduleFilenameMeasurement(element, update)
   }
 }
 
-export const observeFilenameSize = (element) => {
+const observeFilenameSize = (element) => {
   const update = filenameResizeHandlers.get(element)
   if (!update) {
     return
@@ -70,7 +70,7 @@ export const observeFilenameSize = (element) => {
   scheduleFilenameMeasurement(element, update)
 }
 
-export const observeFilenameResize = (element, update) => {
+const observeFilenameResize = (element, update) => {
   filenameResizeHandlers.set(element, update)
   ensureFilenameResizeObserver()
 
@@ -281,11 +281,15 @@ export const simplifyEpisodeFilename = (filename) => {
     return ""
   }
   const [, , , episode, name = ""] = match
-  if (/^(?:S\d+E\d+|E\d+|\d+\b|[-+&])/i.test(name)) {
+  // A decimal can be the full episode title (for example, "3.33").
+  const decimalTitle = /^[1-9]\d*\.\d+$/.test(name)
+  if (!decimalTitle && /^(?:S\d+E\d+|E\d+|\d+\b|[-+&])/i.test(name)) {
     return ""
   }
   const number = Number(episode.slice(1))
-  const episodeName = name.replaceAll(/[.\s]+/g, " ").trim()
+  const episodeName = decimalTitle
+    ? name
+    : name.replaceAll(/[.\s]+/g, " ").trim()
   const repeatedLabel = episodeName.match(/^episode\s+(\d+)$/i)
   return !episodeName || Number(repeatedLabel?.[1]) === number
     ? `Episode ${number}`

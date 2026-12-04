@@ -1,9 +1,9 @@
-export const makeSvgDataUri = (svg) =>
+const makeSvgDataUri = (svg) =>
   `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
 // Brand artwork for the interface: the header wordmark and the
 // favicon replacement, rendered as self-contained inline SVG.
-export const HEADER_WORDMARK_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="10.435 7.939 224.971 68.462" width="260" height="82">
+const HEADER_WORDMARK_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="10.435 7.939 224.971 68.462" width="260" height="82">
   <style>
     @media (prefers-color-scheme: light) {
       g[filter="url(#bevel-white)"] { fill: #202020; }
@@ -104,7 +104,7 @@ export const HEADER_WORDMARK_SVG = String.raw`<svg xmlns="http://www.w3.org/2000
     <path filter="url(#bevel-orange)" fill="#ff7800" d="M 232.2 47.2 C 233.15 47.2 233.75 47.8 233.75 48.75 V 73.2 C 233.75 74.2 233.1 74.8 232.15 74.8 H 198.6 C 197.6 74.8 197.0 74.2 197.0 73.25 C 197.0 72.3 197.6 71.7 198.6 71.7 H 230.65 V 48.75 C 230.65 47.8 231.25 47.2 232.2 47.2 Z"/>
   </g>
 </svg>`
-export const SITE_ICON_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="3.442 15.457 185.245 159.194" width="192" height="192">
+const SITE_ICON_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="3.442 15.457 185.245 159.194" width="192" height="192">
   <defs>
     <filter id="outer-shadow" filterUnits="userSpaceOnUse" x="-16" y="-16" width="224" height="224">
       <feMorphology in="SourceAlpha" operator="dilate" radius="2.0" result="haloMask"/>

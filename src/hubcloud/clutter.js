@@ -1,7 +1,7 @@
 import { BUTTON_GROUP_CLASS, HEADER_ID } from "./config.js"
 import { TRIGGER_ID, isWatchOnlineButton } from "./mirror-rows.js"
 
-export const removeStrayTextNodes = (root = document.body) => {
+const removeStrayTextNodes = (root = document.body) => {
   const targetRoot = root || document.body
   if (!targetRoot) {
     return

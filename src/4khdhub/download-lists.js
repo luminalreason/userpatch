@@ -27,18 +27,13 @@ import { createLucideIcon } from "./icons.js"
 import { updatePosterBadges } from "./poster-badges.js"
 import { createReleaseActions } from "./provider-links.js"
 
-export let movieReleaseListCleanup = null
-export let seriesReleaseCleanup = null
-export let releaseProviderTooltipCleanup = null
-export const isReleaseSize = (value) =>
+let movieReleaseListCleanup = null
+let seriesReleaseCleanup = null
+let releaseProviderTooltipCleanup = null
+const isReleaseSize = (value) =>
   /^\d+(?:[.,]\d+)?\s*(?:B|KB|MB|GB|TB|PB|KIB|MIB|GIB|TIB|PIB)$/i.test(value)
 
-export const setupResponsiveReleaseFilter = (
-  toolbar,
-  section,
-  filters,
-  refresh
-) => {
+const setupResponsiveReleaseFilter = (toolbar, section, filters, refresh) => {
   const breakpoint = window.matchMedia(
     `(max-width: ${CONFIG.mobileLayoutBreakpointRem}rem)`
   )
@@ -60,12 +55,12 @@ export const setupResponsiveReleaseFilter = (
   }
 }
 
-export const clearMobileQualityScrollSpace = (section) => {
+const clearMobileQualityScrollSpace = (section) => {
   delete section.dataset.mobileQualityScrollSpace
   section.style.removeProperty("--userpatch-mobile-quality-scroll-space")
 }
 
-export const scrollListBelowStickyFilter = (filter, list, section) => {
+const scrollListBelowStickyFilter = (filter, list, section) => {
   if (
     !window.matchMedia(`(max-width: ${CONFIG.mobileLayoutBreakpointRem}rem)`)
       .matches

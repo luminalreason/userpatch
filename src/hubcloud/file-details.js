@@ -8,10 +8,10 @@ import { DIRECT_DOWNLOAD_BUTTON_CLASS } from "./config.js"
 import { createLucideIcon } from "./icons.js"
 import { createShareButton } from "./share.js"
 
-export const FILENAME_DELIMITER_PATTERN = /([._/-]+)/
+const FILENAME_DELIMITER_PATTERN = /([._/-]+)/
 
 // Break at filename separators without changing the text copied by the user.
-export const createFilenameFragment = (name = "") => {
+const createFilenameFragment = (name = "") => {
   const fragment = document.createDocumentFragment()
   const parts = name.split(FILENAME_DELIMITER_PATTERN)
   for (const part of parts) {

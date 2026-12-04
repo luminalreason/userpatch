@@ -166,9 +166,6 @@ importers:
 
   .:
     devDependencies:
-      acorn:
-        specifier: ^8.19.0
-        version: 8.19.0
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -587,11 +584,6 @@ packages:
 
   '@types/unist@2.0.11':
     resolution: {integrity: sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA==}
-
-  acorn@8.19.0:
-    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
-    engines: {node: '>=0.4.0'}
-    hasBin: true
 
   ansi-regex@6.4.0:
     resolution: {integrity: sha512-KzTVk2tCWAHtYrvvvaP8bJKJq2pVinhLcGEQdtLIYPbmNGNyYe8QwNaTUYQp2J7/vIsUKt5QCqAfUkYyG9DkOw==}
@@ -1159,8 +1151,6 @@ snapshots:
   '@types/ms@2.1.0': {}
 
   '@types/unist@2.0.11': {}
-
-  acorn@8.19.0: {}
 
   ansi-regex@6.4.0: {}
 

@@ -9,7 +9,7 @@ import { getNavigationPath, isSearchResultsPage, normalizeText } from "./dom.js"
 import { openHeaderSearch } from "./header-nav.js"
 import { createLucideIcon } from "./icons.js"
 
-export let mobileNavigationCleanup = null
+let mobileNavigationCleanup = null
 let mobileMenu = null
 const ensureMobileMenu = () => {
   const sourceList = document.querySelector("#main-nav .nav-list")
@@ -222,4 +222,4 @@ export const setupMobileNavigation = () => {
   return true
 }
 
-export const openMobileMenu = () => ensureMobileMenu()?.showModal()
+const openMobileMenu = () => ensureMobileMenu()?.showModal()

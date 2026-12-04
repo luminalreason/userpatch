@@ -3,7 +3,7 @@ import { storageGet, storageSet } from "../shared/storage.js"
 import { CONFIG } from "./config.js"
 import { normalizeText } from "./dom.js"
 
-export const hasOngoingSeasonProgress = (metadata) => {
+const hasOngoingSeasonProgress = (metadata) => {
   const match = normalizeText(metadata).match(
     /\bS(\d{1,2})(?:\s*[-–—]\s*S(\d{1,2}))?\s+EP(\d{1,3})\b/i
   )

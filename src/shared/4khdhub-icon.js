@@ -1,4 +1,4 @@
-export const SITE_ICON_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="17.94 17.564 152.818 156.906" width="192" height="192">
+const SITE_ICON_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="17.94 17.564 152.818 156.906" width="192" height="192">
   <defs>
     <style>
       :root {

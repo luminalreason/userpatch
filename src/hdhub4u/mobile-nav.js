@@ -84,7 +84,7 @@ const ensureMobileMenu = () => {
   return menu
 }
 
-export let mobileNavigationElement = null
+let mobileNavigationElement = null
 
 export const ensureMobileNavigation = () => {
   if (!document.body) {

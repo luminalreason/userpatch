@@ -18,7 +18,7 @@ import { REDESIGN_CSS } from "./css.js"
 import { isCloudflareChallenge } from "./detect.js"
 import { HUBCLOUD_LOGO_DATA_URI } from "./icons.js"
 
-export const ensureThemeMetadata = () => {
+const ensureThemeMetadata = () => {
   const theme = ensureSystemTheme()
   let colorSchemeMeta = document.getElementById(COLOR_SCHEME_META_ID)
   if (!colorSchemeMeta) {
@@ -39,7 +39,7 @@ export const ensureThemeMetadata = () => {
   themeColorMeta.content = theme === "dark" ? CONFIG.themeColor : "#ffffff"
 }
 
-export const ensureFavicon = () => {
+const ensureFavicon = () => {
   try {
     const logoUri =
       getGeneratedPage() === "HubCDN" ||

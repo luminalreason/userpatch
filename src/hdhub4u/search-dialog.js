@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js"
 import { createLucideIcon } from "./icons.js"
 
-export let searchDialog = null
+let searchDialog = null
 
 export const openSearchDialog = () => {
   if (

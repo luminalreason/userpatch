@@ -1,7 +1,6 @@
 import { installLoadingCover } from "./loading-cover.mjs"
 
-export const PAGE_LOADER_ID = "userpatch-page-loader"
-export const PAGE_LOADER_HIDDEN_CLASS = "userpatch-page-loader-hidden"
+const PAGE_LOADER_ID = "userpatch-page-loader"
 export const PAGE_SPINNER_CLASS = "userpatch-page-spinner"
 
 let revealPending = false

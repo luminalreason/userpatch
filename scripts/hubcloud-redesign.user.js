@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HubCloud Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.1
+// @version      0.6.2
 // @description  A system-themed interface with clearer download choices, link sharing, copy controls, and a guide to compare download mirrors.
 // @author       luminalreason
 // @match        *://*/*
@@ -2354,7 +2354,6 @@ html.userpatch-generated-page :is(.note, .note-text) {
 
   // src/shared/page-loader.js
   const PAGE_LOADER_ID = "userpatch-page-loader"
-  const PAGE_LOADER_HIDDEN_CLASS = "userpatch-page-loader-hidden"
   const PAGE_SPINNER_CLASS = "userpatch-page-spinner"
   let revealPending = false
   const showRedesignLoader = (hostPattern) => {
@@ -2374,7 +2373,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
       revealPending = false
       return
     }
-    if (revealPending || !document.getElementById("userpatch-page-loader")) {
+    if (revealPending || !document.getElementById(PAGE_LOADER_ID)) {
       return
     }
     revealPending = true
@@ -2862,14 +2861,16 @@ html.userpatch-generated-page :is(.note, .note-text) {
     if (!page?.root) {
       return null
     }
-    const share = getRelayShareUrl(page) || canonicalShareUrl(page.url.href)
-    if (share?.hostname === host) {
+    const share = getRelayShareUrl(page) || page.url
+    if (provider === "HubCloud" && isHubCloudRecoveryUrl(share)) {
       return share
     }
+    const canonical = canonicalShareUrl(share.href)
+    if (canonical?.hostname === host) {
+      return canonical
+    }
     const targetPage =
-      share && share.href !== page.url.href
-        ? await readProviderPage(share)
-        : page
+      share.href !== page.url.href ? await readProviderPage(share) : page
     for (const anchor of targetPage?.root?.querySelectorAll("a[href]") || []) {
       const linkedShare = canonicalShareUrl(
         anchor.getAttribute("href"),
@@ -3260,6 +3261,34 @@ html.userpatch-generated-page :is(.note, .note-text) {
   }
 
   // src/hubcloud/inline-links.js
+  const checkedMirrorUrls = new WeakMap()
+  const resolveVisiblePlayableMirrors = () => {
+    for (const link of document.querySelectorAll(
+      `a.${BUTTON_MAIN_CLASS}[data-mirror-type="10gbps"][href]`
+    )) {
+      const url = link.href
+      if (
+        link.dataset.userpatchDirectMirror === "true" ||
+        checkedMirrorUrls.get(link) === url
+      ) {
+        continue
+      }
+      checkedMirrorUrls.set(link, url)
+      void resolvePlayableMirror({
+        url,
+        variant: "10gbps",
+      }).then((mirror) => {
+        if (!mirror.playable || !link.isConnected || link.href !== url) {
+          return
+        }
+        link.dataset.userpatchDirectMirror = "true"
+        link.href = mirror.url
+        link
+          .querySelector("svg")
+          ?.replaceWith(createLucideIcon$1("arrow-down-to-line"))
+      })
+    }
+  }
   const enableInlineLinks = () => {
     if (typeof GM_xmlhttpRequest !== "function") {
       return
@@ -3539,10 +3568,6 @@ html.userpatch-generated-page :is(.note, .note-text) {
   );
   --userpatch-btn-color: #fff;
 `
-  const KUMO_MUTED_BUTTON_TOKENS = `
-  --userpatch-btn-bg: color-mix(in oklch, var(--maia-muted, var(--secondary)), var(--maia-foreground, var(--foreground)) 10%);
-  --userpatch-btn-color: var(--maia-foreground, var(--foreground));
-`
   const KUMO_BUTTON_PAINT = `
   --userpatch-button-base: var(--userpatch-btn-bg, light-dark(#fff, #27272a));
   --userpatch-button-highlight: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 50%));
@@ -3793,6 +3818,9 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-results {
 }
 html.userpatch-maia .userpatch-fetch-results > :is([role="status"], .userpatch-fetch-output):empty {
   display: none;
+}
+html.userpatch-maia .userpatch-fetch-results > [role="status"] {
+  color: light-dark(#a51029, #ff9ca5) !important;
 }
 html.userpatch-maia .userpatch-fetch-results:has([role="status"]:empty):has(.userpatch-fetch-output:empty) {
   display: none;
@@ -7629,6 +7657,7 @@ ${systemThemeCss()}
       normalizeActionButtons()
       normalizeLucideIcons()
       wrapDownloadButtons()
+      resolveVisiblePlayableMirrors()
       removeClutter()
       return true
     }

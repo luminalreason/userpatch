@@ -2,7 +2,7 @@ import { createLucideIcon as createSharedLucideIcon } from "../shared/icons.js"
 
 export { HUBCLOUD_LOGO_DATA_URI } from "../shared/provider-logos.js"
 
-export const LUCIDE_ICON_SHAPES = Object.freeze({
+const LUCIDE_ICON_SHAPES = Object.freeze({
   "refresh-cw": Object.freeze([
     ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" }],
     ["path", { d: "M21 3v5h-5" }],
@@ -96,7 +96,7 @@ export const createSpinnerIcon = () => {
   return spinner
 }
 
-export let telegramIconTemplate = null
+let telegramIconTemplate = null
 
 export const createTelegramIcon = () => {
   if (telegramIconTemplate) {

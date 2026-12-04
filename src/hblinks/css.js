@@ -248,7 +248,15 @@ html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-option-title {
   min-inline-size: 0;
   overflow-wrap: anywhere;
   font-family: inherit !important;
+  font-size: 1.125rem !important;
   font-weight: 400 !important;
+}
+
+html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-option-size {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--maia-muted-foreground);
+  font-size: 0.875rem !important;
 }
 
 html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-actions {

@@ -6,7 +6,7 @@ export const extractSize = (text) => {
   return match ? `${match[1]}${match[2].toUpperCase()}` : ""
 }
 
-export const cleanRowTitle = (text, size) => {
+const cleanRowTitle = (text, size) => {
   let out = size ? text.replace(size, " ") : text
   out = out.replaceAll(/\[([^[\]]*)\]/g, (_match, inner) => {
     const cleaned = normalizeText(inner.replaceAll(/[-–—|]/g, " "))
@@ -19,14 +19,14 @@ export const cleanRowTitle = (text, size) => {
   return normalizeText(out)
 }
 
-export const RELEASE_PROVIDERS = Object.freeze({
+const RELEASE_PROVIDERS = Object.freeze({
   drive: { label: "Drive", icon: "download" },
   instant: { label: "Instant", icon: "zap" },
   watch: { label: "Watch online", icon: "play" },
   download: { label: "Download", icon: "download" },
 })
 
-export const classifyHost = (href) => {
+const classifyHost = (href) => {
   try {
     const host = new URL(href, location.href).hostname.toLowerCase()
     if (/(?:^|\.)hubdrive\./.test(host)) {

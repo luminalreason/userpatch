@@ -281,7 +281,7 @@ export const buildEpisodeRow = (episode, group, openedReleases) => {
   return item
 }
 
-export let detailTooltipCleanup = null
+let detailTooltipCleanup = null
 
 export const clearDetailTooltipCleanup = () => {
   detailTooltipCleanup?.()

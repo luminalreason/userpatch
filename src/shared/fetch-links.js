@@ -262,6 +262,9 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-results {
 html.userpatch-maia .userpatch-fetch-results > :is([role="status"], .userpatch-fetch-output):empty {
   display: none;
 }
+html.userpatch-maia .userpatch-fetch-results > [role="status"] {
+  color: light-dark(#a51029, #ff9ca5) !important;
+}
 html.userpatch-maia .userpatch-fetch-results:has([role="status"]:empty):has(.userpatch-fetch-output:empty) {
   display: none;
 }

@@ -4,11 +4,7 @@ import {
 } from "../shared/provider-logos.js"
 import { createLucideIcon } from "./icons.js"
 
-export const RELEASE_PROVIDER_ORDER = Object.freeze([
-  "HubCloud",
-  "HubDrive",
-  "Other",
-])
+const RELEASE_PROVIDER_ORDER = Object.freeze(["HubCloud", "HubDrive", "Other"])
 
 export const createReleaseActions = (sourceContainer) => {
   const actions = document.createElement("div")

@@ -8,14 +8,14 @@ import { getNavigationPath, isSearchResultsPage } from "./dom.js"
 import { normalizeLucideIcons } from "./icons.js"
 
 export const NAV_CONTAINER_SELECTOR = "header.sticky > .header > .container"
-export const NAV_ITEM_SELECTOR =
+const NAV_ITEM_SELECTOR =
   ".navbar-brand, #main-nav .nav-list > .nav-item > .nav-link, #menu-toggle, #search-toggle, .userpatch-settings-trigger"
 export let headerNavigationCleanup = null
-export let headerNavigationContainer = null
-export let refreshHeaderNavigation = () => {}
+let headerNavigationContainer = null
+let refreshHeaderNavigation = () => {}
 export let headerSearchCleanup = null
-export let headerSearchForm = null
-export let headerSearchToggle = null
+let headerSearchForm = null
+let headerSearchToggle = null
 export const openHeaderSearch = () => {
   const dialog = document.getElementById("userpatch-search-dialog")
   if (
@@ -33,7 +33,7 @@ export const openHeaderSearch = () => {
   return true
 }
 
-export const setupHeaderSearch = () => {
+const setupHeaderSearch = () => {
   try {
     const overlay = document.querySelector("#search-overlay")
     const form =

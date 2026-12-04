@@ -1,10 +1,10 @@
 // Interface:
-// Exports: createLucideIcon, LUCIDE_ICON_TEMPLATES
+// Exports: createLucideIcon
 // Options: createLucideIcon takes the site's LUCIDE_ICON_SHAPES and an optional decorate(svg, name) hook that applies the per-site icon marker before the template is cached.
 // Invariants: templates are cached after decoration, so clones carry the marker.
 // Error modes: unknown names fall back to an empty svg shell.
 
-export const LUCIDE_ICON_TEMPLATES = new Map()
+const LUCIDE_ICON_TEMPLATES = new Map()
 
 export const createLucideIcon = (name, shapes, decorate) => {
   const cached = LUCIDE_ICON_TEMPLATES.get(name)

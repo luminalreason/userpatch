@@ -171,7 +171,7 @@ const createThemeSelect = () => {
   return { trigger, picker }
 }
 
-export const ensureSettings = ({
+const ensureSettings = ({
   storageKeys,
   shortEpisodeNamesKey,
   fetchLinksKey,

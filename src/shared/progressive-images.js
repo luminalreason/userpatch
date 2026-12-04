@@ -4,7 +4,7 @@ let imageObserver = null
 
 // TMDB publishes this size ladder. Other hosts keep the thumbnail supplied by
 // the page; guessing arbitrary filename variants would create broken posters.
-export const getSmallImageUrl = (source) => {
+const getSmallImageUrl = (source) => {
   try {
     const url = new URL(source, location.href)
     if (

@@ -3,7 +3,7 @@ import { HEADER_WORDMARK_DATA_URI } from "./branding.js"
 import { captureDetailInfo } from "./detail-tabs.js"
 import { updatePosterBadges } from "./poster-badges.js"
 
-export const removeRelatedMoviesSection = (siteRoot) => {
+const removeRelatedMoviesSection = (siteRoot) => {
   for (const heading of siteRoot.querySelectorAll(".section-title")) {
     if (heading.textContent.trim().toLowerCase() !== "you may also like") {
       continue

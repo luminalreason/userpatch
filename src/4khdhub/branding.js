@@ -1,7 +1,7 @@
 import { FAVICON_DATA_URI } from "../shared/4khdhub-icon.js"
-export { FAVICON_DATA_URI, SITE_ICON_DATA_URI } from "../shared/4khdhub-icon.js"
+export { SITE_ICON_DATA_URI } from "../shared/4khdhub-icon.js"
 
-export const HEADER_WORDMARK_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="24.217 18.249 1051.265 347.029" width="1100" height="388">
+const HEADER_WORDMARK_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="24.217 18.249 1051.265 347.029" width="1100" height="388">
   <defs>
     <style>
       :root {

@@ -25,7 +25,7 @@ export const getPixelDrainMirrorPath = (href) => {
   return { u: id, l: `zip/${id}`, d: `dzip/${id}` }[type]
 }
 
-export const normalizePixelDrainProxies = (payload) => {
+const normalizePixelDrainProxies = (payload) => {
   const entries = Array.isArray(payload) ? payload : payload?.proxies
   const list = Array.isArray(entries) ? entries : [payload?.proxy]
   return list.flatMap((entry) => {

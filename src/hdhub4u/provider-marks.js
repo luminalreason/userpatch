@@ -1,5 +1,5 @@
 // Interface:
-// Exports: HUBCDN_LOGO_DATA_URI, HUB_PROVIDERS, getHubProvider
+// Exports: HUB_PROVIDERS, getHubProvider
 // Options: getHubProvider takes a link URL and optional label for masked hosts.
 // Invariants: rotating host prefixes win over labels; provider entries are frozen.
 // Error modes: malformed URLs fall back to labels; unknown providers return null.
@@ -9,8 +9,6 @@ import {
   HUBCLOUD_LOGO_DATA_URI,
   HUBDRIVE_LOGO_DATA_URI,
 } from "../shared/provider-logos.js"
-
-export { HUBCDN_LOGO_DATA_URI } from "../shared/provider-logos.js"
 
 export const HUB_PROVIDERS = Object.freeze([
   Object.freeze({

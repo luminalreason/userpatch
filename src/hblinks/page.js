@@ -1,4 +1,5 @@
 import { normalizeText } from "../hdhub4u/dom.js"
+import { extractSize } from "../hdhub4u/download-parsing.js"
 import { setDetailTooltipCleanup } from "../hdhub4u/download-rows.js"
 import { HUB_PROVIDERS, getHubProvider } from "../hdhub4u/provider-marks.js"
 import { createTelegramIcon } from "../hubcloud/icons.js"
@@ -13,10 +14,10 @@ import { ensureHblinksBranding } from "./branding.js"
 export const isHblinksHost = () =>
   location.hostname.toLowerCase().replace(/^www\./, "") === "hblinks.lol"
 
-export const isHblinksArchiveRoute = () =>
+const isHblinksArchiveRoute = () =>
   isHblinksHost() && /^\/archives\/\d+\/?$/.test(location.pathname)
 
-export const getHblinksEntryContent = () =>
+const getHblinksEntryContent = () =>
   document.querySelector("main#main.site-main article.post .entry-content")
 
 // Recognize download headings by destination, including standalone mirrors.
@@ -176,13 +177,31 @@ export const ensureHblinksPage = () => {
 
     const heading = normalizeText(leadingText).replace(/[\s|–—:-]+$/, "")
     const isStandaloneLink = !heading
+    const anchorText = normalizeText(firstAnchor.textContent)
+    const releaseLabel =
+      !combined &&
+      isStandaloneLink &&
+      anchors.length === 1 &&
+      /\b(?:\d{3,4}p|4k)\b/i.test(anchorText)
+        ? anchorText
+        : ""
+    const sizeSuffix = releaseLabel.match(
+      /\s*\[\s*\d[\d.,]*\s*(?:GB|MB)\s*\]$/i
+    )
     const optionTitle = document.createElement("span")
     optionTitle.className = "userpatch-hblinks-option-title"
     optionTitle.textContent =
       (combined ? "Servers" : heading) ||
+      (sizeSuffix ? releaseLabel.slice(0, sizeSuffix.index) : releaseLabel) ||
       getArchiveProvider(firstAnchor.href)?.name ||
-      normalizeText(firstAnchor.textContent) ||
+      anchorText ||
       "Open link"
+    if (sizeSuffix) {
+      const size = document.createElement("span")
+      size.className = "userpatch-hblinks-option-size"
+      size.textContent = extractSize(sizeSuffix[0])
+      optionTitle.append(size)
+    }
 
     const actions = document.createElement("span")
     actions.className = "userpatch-hblinks-actions"

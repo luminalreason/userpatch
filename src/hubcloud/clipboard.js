@@ -23,7 +23,7 @@ export const copyToClipboard = async (text) => {
   }
 }
 
-export const copyFeedbackTimers = new WeakMap()
+const copyFeedbackTimers = new WeakMap()
 
 export const showCopiedFeedback = (
   button,

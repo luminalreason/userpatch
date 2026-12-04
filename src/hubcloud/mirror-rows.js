@@ -179,7 +179,7 @@ export const MIRROR_THEMES = Object.freeze({
 export const DIALOG_ID = "userpatch-mirror-guide-dialog"
 export const TRIGGER_ID = "userpatch-mirror-guide-trigger"
 
-export const orderDownloadButtons = (root = document) => {
+const orderDownloadButtons = (root = document) => {
   const groups = Array.from(root.querySelectorAll(`.${BUTTON_GROUP_CLASS}`))
   if (groups.length <= 1) {
     return

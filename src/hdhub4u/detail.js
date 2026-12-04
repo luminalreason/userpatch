@@ -92,7 +92,7 @@ const verifyPlay4uTrailer = (url, onTrailer) => {
   })
 }
 
-export const extractDetail = () => {
+const extractDetail = () => {
   try {
     const main = document.querySelector("main#main-content.content-wrapper")
     const heading = main?.querySelector("h1.page-title")
@@ -178,10 +178,14 @@ export const extractDetail = () => {
     const releases = []
     const episodes = []
     const screenshots = []
+    const groupedWatchHeadings = new Set()
     let episodeHint = false
 
     const headingNodes = Array.from(body.querySelectorAll("h2, h3, h4, h5"))
     for (const node of headingNodes) {
+      if (groupedWatchHeadings.has(node)) {
+        continue
+      }
       const text = normalizeText(node.textContent)
       const lower = text.toLowerCase()
       if (/screen\s*-?\s*shots?/.test(lower)) {
@@ -231,6 +235,30 @@ export const extractDetail = () => {
       const isEpisodeRow =
         Boolean(episodeMatch) || (episodeHint && node.matches("h3, h4"))
       if (isEpisodeRow) {
+        // Compact rows can put the episode and its player links in separate
+        // sibling headings, with a pipe-only heading between each link.
+        if (episodeMatch && anchors.length) {
+          for (
+            let sibling = node.nextElementSibling;
+            sibling?.matches("h3, h4");
+            sibling = sibling.nextElementSibling
+          ) {
+            if (normalizeText(sibling.textContent) === "|") {
+              continue
+            }
+            const playerLinks = Array.from(sibling.querySelectorAll("a[href]"))
+            if (
+              !playerLinks.length ||
+              !playerLinks.every(
+                (anchor) => classifyEpisodeLink(anchor).kind === "watch"
+              )
+            ) {
+              break
+            }
+            anchors.push(...playerLinks)
+            groupedWatchHeadings.add(sibling)
+          }
+        }
         // Season cross-links can appear as headings after the final episode.
         // Only external destinations belong to an episode's download options.
         const episodeLinks = anchors.filter((anchor) => {
@@ -360,7 +388,7 @@ export const extractDetail = () => {
   }
 }
 
-export const buildDetailPage = (data) => {
+const buildDetailPage = (data) => {
   const root = document.createElement("div")
   root.className = "userpatch-detail-root"
 
@@ -481,7 +509,7 @@ export const buildDetailPage = (data) => {
   // Info and screenshots share the toolbar with the release sections.
   const hasLinksTab = !data.isSeries && data.releases.length > 0
   const hasArchiveTab =
-    data.isSeries && data.releases.some((row) => !row.external)
+    data.isSeries && data.releases.some((row) => !row.external && !row.isWatch)
   const hasEpisodesTab = data.isSeries && data.episodes.length > 0
   // Movies always render their releases through the archive branch; the
   // mode only matters for shows, where both lists can exist.

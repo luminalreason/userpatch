@@ -264,13 +264,17 @@ export const resolveProviderShare = async (href, provider) => {
   if (!page?.root) {
     return null
   }
-  const share = getRelayShareUrl(page) || canonicalShareUrl(page.url.href)
-  if (share?.hostname === host) {
+  const share = getRelayShareUrl(page) || page.url
+  if (provider === "HubCloud" && isHubCloudRecoveryUrl(share)) {
     return share
+  }
+  const canonical = canonicalShareUrl(share.href)
+  if (canonical?.hostname === host) {
+    return canonical
   }
 
   const targetPage =
-    share && share.href !== page.url.href ? await readProviderPage(share) : page
+    share.href !== page.url.href ? await readProviderPage(share) : page
   for (const anchor of targetPage?.root?.querySelectorAll("a[href]") || []) {
     const linkedShare = canonicalShareUrl(
       anchor.getAttribute("href"),

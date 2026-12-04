@@ -6,7 +6,7 @@ import {
 import { RELEASE_QUALITY_PATTERNS } from "../shared/quality.js"
 import { createLucideIcon } from "./icons.js"
 
-export const getFilenameBadgeNames = (siteRoot) => {
+const getFilenameBadgeNames = (siteRoot) => {
   const filenames = Array.from(siteRoot.querySelectorAll(".download-item"))
     .map((item) => {
       const filename =

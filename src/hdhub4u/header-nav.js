@@ -10,7 +10,7 @@ import { createLucideIcon } from "./icons.js"
 import { openMobileMenu } from "./mobile-nav.js"
 import { openSearchDialog } from "./search-dialog.js"
 
-export const NAV_LABEL_WORD_FIXES = [
+const NAV_LABEL_WORD_FIXES = [
   [/\bbollywood\b/gi, "Bollywood"],
   [/\bhollywood\b/gi, "Hollywood"],
   [/\bgenres\b/gi, "Genres"],
@@ -134,7 +134,7 @@ export const collectNavigation = (root = document) => {
   return items
 }
 
-export const matchesCurrentPage = (href) => {
+const matchesCurrentPage = (href) => {
   if (!href || href === "#") {
     return false
   }
@@ -156,13 +156,13 @@ export const matchesCurrentPage = (href) => {
   }
 }
 
-export let headerElement = null
-export let headerNavContainer = null
-export let headerNavIndicator = null
-export let headerNavResizeObserver = null
-export let refreshHeaderIndicator = () => {}
+let headerElement = null
+let headerNavContainer = null
+let headerNavIndicator = null
+let headerNavResizeObserver = null
+let refreshHeaderIndicator = () => {}
 
-export const positionHeaderIndicator = (target) => {
+const positionHeaderIndicator = (target) => {
   if (!headerNavIndicator || !headerNavContainer) {
     return
   }
@@ -182,7 +182,7 @@ export const positionHeaderIndicator = (target) => {
   )
 }
 
-export const positionActiveHeaderIndicator = () => {
+const positionActiveHeaderIndicator = () => {
   if (!headerNavContainer) {
     return
   }
@@ -232,7 +232,7 @@ export const positionActiveHeaderIndicator = () => {
   positionHeaderIndicator(activeItem)
 }
 
-export const setupHeaderIndicator = (container) => {
+const setupHeaderIndicator = (container) => {
   headerNavContainer = container
   headerNavIndicator = document.createElement("span")
   headerNavIndicator.className = NAV_INDICATOR_CLASS

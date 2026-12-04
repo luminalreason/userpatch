@@ -1735,16 +1735,10 @@ html.userpatch-maia .userpatch-release-copy {
 
 html.userpatch-maia .userpatch-release-file-title {
   color: var(--maia-foreground);
-  font-size: 14px !important;
+  font-size: 1.125rem !important;
   font-weight: 400;
   line-height: 1.45;
   overflow-wrap: anywhere;
-}
-
-@media (min-width: 761px) {
-  html.userpatch-maia .userpatch-release-file-title {
-    font-size: 18px !important;
-  }
 }
 
 html.userpatch-maia .userpatch-release-meta {
@@ -1759,14 +1753,8 @@ html.userpatch-maia .userpatch-release-meta {
   overflow-wrap: anywhere;
 }
 
-/* The 1rem sweep inflates the plain size spans past the 14px filename on
-   small screens; keep them secondary below the desktop breakpoint. */
-@media (max-width: 760px) {
-  html.userpatch-maia
-    .userpatch-release-meta
-    > span:not(.userpatch-series-language-badge) {
-    font-size: 0.75rem !important;
-  }
+html.userpatch-maia .userpatch-release-meta > span:not(.userpatch-series-language-badge) {
+  font-size: inherit !important;
 }
 
 html.userpatch-maia .userpatch-series-language-badge {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HubCloud Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.2
+// @version      0.6.3
 // @description  A system-themed interface with clearer download choices, link sharing, copy controls, and a guide to compare download mirrors.
 // @author       luminalreason
 // @match        *://*/*
@@ -5742,6 +5742,7 @@ html.userpatch-hubcloud-recovery #results > li.row {
   background: transparent;
 }
 html.userpatch-hubcloud-recovery #results .name {
+  font-size: 1.125rem !important;
   font-weight: 400;
   color: var(--foreground);
   word-break: normal;
@@ -5749,6 +5750,7 @@ html.userpatch-hubcloud-recovery #results .name {
 }
 html.userpatch-hubcloud-recovery #results .sub {
   margin-block-start: 0.25rem;
+  font-size: 0.875rem !important;
 }
 html.userpatch-hubcloud-recovery #results .actions {
   margin: 0;

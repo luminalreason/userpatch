@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HubFamily Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.2
+// @version      0.6.3
 // @description  A unified, responsive redesign for the Hub family, with consistent system-themed layouts, movie and series details, screenshot viewing, quality filters, inline server links, and automatic wait-page and outdated-share handling.
 // @author       luminalreason
 // @match        *://*/*
@@ -20593,6 +20593,7 @@ html.userpatch-hubcloud-recovery #results > li.row {
   background: transparent;
 }
 html.userpatch-hubcloud-recovery #results .name {
+  font-size: 1.125rem !important;
   font-weight: 400;
   color: var(--foreground);
   word-break: normal;
@@ -20600,6 +20601,7 @@ html.userpatch-hubcloud-recovery #results .name {
 }
 html.userpatch-hubcloud-recovery #results .sub {
   margin-block-start: 0.25rem;
+  font-size: 0.875rem !important;
 }
 html.userpatch-hubcloud-recovery #results .actions {
   margin: 0;

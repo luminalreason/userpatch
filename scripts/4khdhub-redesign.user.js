@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         4K-HDHub Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.1
+// @version      0.6.2
 // @description  Reworks 4K-HDHub with a responsive, system-themed interface, site search, saved season and quality filters, and readable video and audio badges.
 // @author       luminalreason
 // @match        *://4khdhub.one/*
@@ -1436,6 +1436,12 @@ html.userpatch-maia .userpatch-settings-fields {
 }
 html.userpatch-maia .userpatch-settings-row {
   min-block-size: 2.25rem;
+  font: inherit;
+  font-weight: 400;
+}
+html.userpatch-maia .userpatch-settings-row :is(span, .userpatch-settings-description),
+html.userpatch-maia .userpatch-settings-row {
+  font-size: inherit !important;
 }
 html.userpatch-maia .userpatch-settings-theme .userpatch-season-trigger {
   inline-size: 9rem;
@@ -1792,220 +1798,6 @@ html.userpatch-maia.userpatch-detail-page .userpatch-detail-tabs .userpatch-qual
 }
 `
 
-  // src/shared/mobile-menu.js
-  const createMobileMenu = (id, logo, siteName, closeIcon) => {
-    const menu = document.createElement("dialog")
-    menu.className = "userpatch-mobile-menu"
-    menu.id = id
-    menu.setAttribute("aria-label", "Site menu")
-    const header = document.createElement("header")
-    header.className = "userpatch-mobile-menu-header"
-    const brand = document.createElement("a")
-    brand.className = "userpatch-mobile-menu-brand"
-    brand.href = "/"
-    brand.dataset.noSwup = ""
-    const image = document.createElement("img")
-    image.src = logo
-    image.alt = siteName
-    brand.append(image)
-    const close = document.createElement("button")
-    close.type = "button"
-    close.className = "userpatch-mobile-menu-close"
-    close.autofocus = true
-    close.setAttribute("aria-label", "Close menu")
-    close.append(closeIcon)
-    close.addEventListener("click", () => menu.close())
-    header.append(brand, close)
-    menu.append(header)
-    menu.addEventListener("click", (event) => {
-      if (event.target.closest("a[href]")) {
-        menu.close()
-      }
-    })
-    return menu
-  }
-  const bindMobileMenuButton = (button, id, openMenu) => {
-    button.setAttribute("aria-haspopup", "dialog")
-    button.setAttribute("aria-controls", id)
-    button.addEventListener("click", openMenu)
-  }
-  const MOBILE_MENU_CSS = `
-html.userpatch-maia .userpatch-mobile-menu[open] {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  inline-size: 100%;
-  block-size: 100%;
-  max-inline-size: none;
-  max-block-size: none;
-  flex-direction: column;
-  box-sizing: border-box;
-  margin: 0;
-  padding: max(0.75rem, env(safe-area-inset-top, 0px))
-    max(0.75rem, env(safe-area-inset-right, 0px))
-    max(0.75rem, env(safe-area-inset-bottom, 0px))
-    max(0.75rem, env(safe-area-inset-left, 0px));
-  overflow: hidden;
-  overscroll-behavior: contain;
-  border: 0;
-  background: var(--maia-background);
-  color: var(--maia-foreground);
-}
-
-html.userpatch-maia .userpatch-mobile-menu-header {
-  display: flex;
-  min-block-size: 3.5rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--maia-border);
-}
-
-html.userpatch-maia .userpatch-mobile-menu-close {
-  display: inline-flex;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--maia-foreground);
-  cursor: pointer;
-}
-html.userpatch-maia .userpatch-mobile-menu-close:focus-visible {
-  outline: 2px solid var(--maia-ring) !important;
-  outline-offset: -2px;
-  box-shadow: none !important;
-}
-html.userpatch-maia .userpatch-mobile-menu::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-html.userpatch-maia .userpatch-mobile-menu-brand img {
-  display: block;
-  inline-size: 7rem;
-  block-size: 2.5rem;
-  object-fit: contain;
-}
-
-`
-
-  // src/shared/poster-frame.js
-  const POSTER_FRAME_CSS = `
-html.userpatch-maia :is(.movie-card-image, .content-sidebar .poster-image,
-  .userpatch-poster-frame, main#main-content.userpatch-listing-ready li.thumb figure > a) {
-  position: relative;
-}
-
-html.userpatch-maia :is(.movie-card-image, .content-sidebar .poster-image,
-  .userpatch-poster-frame, main#main-content.userpatch-listing-ready li.thumb figure > a)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  box-shadow: var(--maia-poster-gloss);
-  pointer-events: none;
-}
-`
-
-  // src/shared/trailer.js
-  const findTrailerUrl = (root) => {
-    const candidate =
-      root.querySelector("[data-trailer-url]")?.dataset.trailerUrl
-    const links = Array.from(root.querySelectorAll("a[href]"))
-      .filter((link) => /trailer/i.test(link.textContent))
-      .map((link) => link.href)
-    const frames = Array.from(root.querySelectorAll("iframe[src]")).map(
-      (frame) => frame.getAttribute("src")
-    )
-    for (const source of [candidate, ...links, ...frames]) {
-      try {
-        const url = new URL(source, location.href)
-        let id = ""
-        if (
-          /^(www\.)?(youtube\.com|youtube-nocookie\.com)$/.test(url.hostname)
-        ) {
-          id =
-            url.searchParams.get("v") ||
-            url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ||
-            ""
-        } else if (url.hostname === "youtu.be") {
-          id = url.pathname.slice(1)
-        }
-        if (/^[\w-]{11}$/.test(id)) {
-          return `https://www.youtube-nocookie.com/embed/${id}`
-        }
-        if (/^(?:player\.)?vimeo\.com$/.test(url.hostname)) {
-          const video = url.pathname.match(/^\/(?:video\/)?(\d+)\/?$/)?.[1]
-          if (video) {
-            return `https://player.vimeo.com/video/${video}`
-          }
-        }
-      } catch {}
-    }
-    return null
-  }
-  const createTrailer = (url) => {
-    if (!url) {
-      return null
-    }
-    const section = document.createElement("div")
-    section.className = "userpatch-trailer"
-    const frame = document.createElement("div")
-    frame.className = "userpatch-trailer-frame"
-    const player = document.createElement("iframe")
-    player.src = url
-    player.title = "Trailer"
-    player.loading = "lazy"
-    player.allow = "encrypted-media; fullscreen; picture-in-picture"
-    player.allowFullscreen = true
-    player.referrerPolicy = "strict-origin-when-cross-origin"
-    frame.append(player)
-    section.append(frame)
-    return section
-  }
-  const TRAILER_CSS = `
-html.userpatch-maia .userpatch-detail-info .userpatch-trailer {
-  display: block;
-  inline-size: 100%;
-  margin: 1.5rem 0 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-@media (min-width: 52.01rem) {
-  html.userpatch-maia .userpatch-detail-info .userpatch-trailer {
-    max-inline-size: 640px;
-  }
-}
-html.userpatch-maia .userpatch-trailer-frame {
-  aspect-ratio: 16 / 9;
-  inline-size: 100%;
-  overflow: clip;
-  border: 0 !important;
-  box-shadow: none !important;
-  border-radius: 1rem;
-  background: var(--maia-card);
-}
-html.userpatch-maia .userpatch-trailer-frame > iframe {
-  display: block !important;
-  position: static !important;
-  inline-size: 100% !important;
-  block-size: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-}
-`
-
   // src/shared/provider-logos.js
   const makeSvgDataUri = (svg) =>
     `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
@@ -2091,6 +1883,7 @@ html.userpatch-maia .userpatch-trailer-frame > iframe {
       ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" }],
       ["path", { d: "M8 16H3v5" }],
     ]),
+    "chevron-down": Object.freeze([["path", { d: "m6 9 6 6 6-6" }]]),
     copy: Object.freeze([
       [
         "rect",
@@ -2844,13 +2637,15 @@ html.userpatch-maia .userpatch-trailer-frame > iframe {
         icon.remove()
       }
       const cleanLabel =
-        variant === "cloudflare"
+        variant === "cloudflare" &&
+        button.dataset.userpatchProvider !== "HubCDN"
           ? "Cloudflare Server"
           : cleanMirrorLabel(button.textContent || "")
       button.textContent = ""
       const externalMirror =
-        ["10gbps", "pixeldrain", "buzz"].includes(variant) &&
-        button.dataset.userpatchDirectMirror !== "true"
+        ["HubDrive", "HubCloud"].includes(button.dataset.userpatchProvider) ||
+        (["10gbps", "pixeldrain", "buzz"].includes(variant) &&
+          button.dataset.userpatchDirectMirror !== "true")
       const mirrorIcon =
         variant === "telegram"
           ? createTelegramIcon()
@@ -3040,7 +2835,9 @@ html.userpatch-maia .userpatch-trailer-frame > iframe {
       finishClose
     )
   }
-  const ensureMirrorGuide = ({ hubCdn = false } = {}) => {
+  const refreshId = "userpatch-refresh-mirrors"
+  const refreshActions = new WeakMap()
+  const ensureMirrorGuide = ({ hubCdn = false, onRefresh } = {}) => {
     if (
       !("HTMLDialogElement" in window) ||
       typeof window.HTMLDialogElement.prototype.showModal !== "function"
@@ -3090,6 +2887,45 @@ html.userpatch-maia .userpatch-trailer-frame > iframe {
     }
     if (trigger.parentElement !== guideRow) {
       guideRow.append(trigger)
+    }
+    if (!hubCdn && (onRefresh || isDownloadPage)) {
+      let refresh = document.getElementById(refreshId)
+      if (!refresh) {
+        refresh = document.createElement("button")
+        refresh.id = refreshId
+        refresh.type = "button"
+        refresh.className = "userpatch-mirror-guide-trigger"
+        refresh.setAttribute("aria-label", "Refresh links")
+        refresh.title = "Refresh links"
+        refresh.append(createLucideIcon$1("refresh-cw"))
+        refresh.addEventListener("click", async () => {
+          const action = refreshActions.get(refresh)
+          refresh.disabled = true
+          refresh.setAttribute("aria-busy", "true")
+          refresh.setAttribute("aria-label", "Refreshing links")
+          refresh.replaceChildren(createSpinnerIcon())
+          guideRow.setAttribute("aria-busy", "true")
+          if (!action) {
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => location.reload())
+            )
+            return
+          }
+          try {
+            await action()
+          } finally {
+            refresh.disabled = false
+            refresh.removeAttribute("aria-busy")
+            refresh.setAttribute("aria-label", "Refresh links")
+            refresh.replaceChildren(createLucideIcon$1("refresh-cw"))
+            guideRow.removeAttribute("aria-busy")
+          }
+        })
+        guideRow.insertBefore(refresh, trigger)
+      }
+      if (onRefresh) {
+        refreshActions.set(refresh, onRefresh)
+      }
     }
     if (guideRow.nextElementSibling !== firstGroup) {
       firstGroup.before(guideRow)
@@ -3930,16 +3766,32 @@ html.userpatch-generated-page :is(.note, .note-text) {
     )
   }
 
+  // src/hubcloud/recover-url.js
+  const isHubCloudRecoveryUrl = (url) =>
+    Boolean(
+      url &&
+      /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
+      url.pathname === "/drive/search-recover.php" &&
+      url.searchParams.get("from_ac") &&
+      url.searchParams.get("q")
+    )
+
   // src/shared/fetch-mirrors.js
-  const providerHosts = new Set([
-    "greenmotors.club",
-    "greenmotors.cc",
-    "hubcloud.mov",
-    "hubcloud.pw",
-    "hubdrive.blog",
-    "hubdrive.bar",
-    "gamerxyt.com",
-  ])
+  const isRelay = (url) =>
+    /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
+  const isArchive = (url) =>
+    /^(?:www\.)?hblinks\.[a-z]+$/.test(url.hostname) &&
+    /^\/archives\/\d+\/?$/.test(url.pathname)
+  const isDrivePack = (url) =>
+    /^hubdrive\.[a-z]+$/.test(url.hostname) &&
+    /^\/packs\/[a-z0-9]+\/?$/i.test(url.pathname)
+  const isHubCdn = (url) => /^(?:www\.)?hubcdn\.[a-z]+$/.test(url.hostname)
+  const isHubCdnShare = (url) =>
+    isHubCdn(url) && /^\/file\/[a-z0-9_-]+\/?$/i.test(url.pathname)
+  const isHubCdnWrapper = (url) =>
+    isHubCdn(url) &&
+    /^\/dl\/?$/.test(url.pathname) &&
+    url.searchParams.has("link")
   const httpsUrl = (value, base) => {
     try {
       const url = new URL(value, base)
@@ -3955,17 +3807,20 @@ html.userpatch-generated-page :is(.note, .note-text) {
   }
   const providerUrl = (value, base) => {
     const url = httpsUrl(value, base)
-    if (
-      !url ||
-      !providerHosts.has(url.hostname) ||
-      isDirectFileLink(url.href)
-    ) {
+    if (!url || isDirectFileLink(url.href)) {
       return null
     }
-    if (url.hostname === "gamerxyt.com" && !isHubCloudDownloadUrl(url.href)) {
-      return null
-    }
-    return url
+    return canonicalShareUrl(url.href) ||
+      isRelay(url) ||
+      isArchive(url) ||
+      isHubCloudRecoveryUrl(url) ||
+      isHubCdnShare(url) ||
+      isHubCdnWrapper(url) ||
+      (isHubCloudDownloadUrl(url.href) &&
+        (url.hostname === "gamerxyt.com" ||
+          /^hubcloud\.([a-z]+)$/.test(url.hostname)))
+      ? url
+      : null
   }
   const canonicalShareUrl = (value, base) => {
     const share = httpsUrl(value, base)
@@ -3981,7 +3836,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
     if (
       /^hubdrive\.[a-z]+$/.test(share.hostname) &&
-      /^\/file\/\d+\/?$/.test(share.pathname)
+      (/^\/file\/\d+\/?$/.test(share.pathname) || isDrivePack(share))
     ) {
       share.hostname = "hubdrive.bar"
       return share
@@ -3989,10 +3844,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
     return null
   }
   const getRelayShareUrl = ({ root, url }) => {
-    if (
-      !/^greenmotors\.(?:club|cc)$/.test(url.hostname) ||
-      !url.searchParams.has("id")
-    ) {
+    if (!isRelay(url)) {
       return null
     }
     for (const script of root.querySelectorAll("script:not([src])")) {
@@ -4009,15 +3861,65 @@ html.userpatch-generated-page :is(.note, .note-text) {
             start + ((char.charCodeAt(0) - start + 13) % 26)
           )
         })
-        const share = canonicalShareUrl(atob(JSON.parse(atob(decoded)).o))
-        if (share) {
+        const target = httpsUrl(atob(JSON.parse(atob(decoded)).o))
+        const share =
+          target && (isArchive(target) ? target : providerUrl(target))
+        if (share && !isRelay(share)) {
           return share
         }
       } catch {}
     }
     return null
   }
-  const readProviderPage = async (url, streamHandoff = false) => {
+  const getReleaseProvider = (href, label) => {
+    const url = providerUrl(href)
+    if (!url) {
+      return null
+    }
+    if (isHubCdnShare(url) || isHubCdnWrapper(url)) {
+      return "HubCDN"
+    }
+    if (isArchive(url)) {
+      return "HUBLinks"
+    }
+    if (isHubCloudRecoveryUrl(url)) {
+      return "HubCloud"
+    }
+    if (isRelay(url)) {
+      return ["HubCloud", "HubDrive"].includes(label) ? label : "Source"
+    }
+    const share = canonicalShareUrl(url.href)
+    if (!share) {
+      return null
+    }
+    return share.hostname === "hubdrive.bar" ? "HubDrive" : "HubCloud"
+  }
+  const getHubCdnWrapper = ({ root, url }) => {
+    if (isHubCdnWrapper(url)) {
+      return url
+    }
+    if (!isHubCdnShare(url)) {
+      return null
+    }
+    for (const script of root.querySelectorAll("script:not([src])")) {
+      const redirect = httpsUrl(
+        script.textContent.match(/\bvar\s+reurl\s*=\s*["']([^"']+)["']/)?.[1]
+      )
+      if (!redirect) {
+        continue
+      }
+      try {
+        const wrapped = isHubCdnWrapper(redirect)
+          ? redirect
+          : httpsUrl(atob(redirect.searchParams.get("r") || ""))
+        if (wrapped && isHubCdnWrapper(wrapped)) {
+          return wrapped
+        }
+      } catch {}
+    }
+    return null
+  }
+  const readProviderPage = async (url, streamHandoff = false, json = false) => {
     if (!url || typeof GM_xmlhttpRequest !== "function") {
       return null
     }
@@ -4029,7 +3931,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
         anonymous: true,
         timeout: 6500,
         responseType: "text",
-        headers: { Accept: "text/html" },
+        headers: { Accept: json ? "application/json" : "text/html" },
         onprogress: ({ loaded }) => {
           if (loaded > maxBytes) {
             resolve(null)
@@ -4043,13 +3945,23 @@ html.userpatch-generated-page :is(.note, .note-text) {
           if (
             !finalUrl ||
             response.status !== 200 ||
-            !/^content-type:\s*(?:text\/html|application\/xhtml\+xml)\b/im.test(
-              response.responseHeaders || ""
-            ) ||
+            !(
+              json
+                ? /^content-type:\s*application\/json\b/im
+                : /^content-type:\s*(?:text\/html|application\/xhtml\+xml)\b/im
+            ).test(response.responseHeaders || "") ||
             typeof response.responseText !== "string" ||
             response.responseText.length > maxBytes
           ) {
             resolve(null)
+            return
+          }
+          if (json) {
+            try {
+              resolve(JSON.parse(response.responseText))
+            } catch {
+              resolve(null)
+            }
             return
           }
           const template = document.createElement("template")
@@ -4079,6 +3991,19 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }).catch(() => null)
   }
   const resolveProviderShare = async (href, provider) => {
+    if (provider === "Source" || provider === "HUBLinks") {
+      return providerUrl(href)
+    }
+    if (provider === "HubCDN") {
+      const url = providerUrl(href)
+      if (url && (isHubCdnShare(url) || isHubCdnWrapper(url))) {
+        return url
+      }
+      return null
+    }
+    if (provider === "HubCloud" && isHubCloudRecoveryUrl(providerUrl(href))) {
+      return providerUrl(href)
+    }
     const host = provider === "HubCloud" ? "hubcloud.pw" : "hubdrive.bar"
     const direct = canonicalShareUrl(href)
     if (direct?.hostname === host) {
@@ -4178,6 +4103,144 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
     return [...mirrors.values()]
   }
+  const getPackEntries = ({ root, url }) => {
+    if (!isDrivePack(url)) {
+      return []
+    }
+    const entries = []
+    for (const row of root.querySelectorAll(
+      ".pack-clean-list .pack-clean-file"
+    )) {
+      const file = httpsUrl(
+        row.querySelector("a.pack-clean-link")?.getAttribute("href"),
+        url.href
+      )
+      const title = row.querySelector(".pack-clean-title")?.textContent.trim()
+      const size = row.querySelector(".pack-clean-size")?.textContent.trim()
+      if (
+        title &&
+        file?.origin === url.origin &&
+        /^\/file\/\d+\/?$/.test(file.pathname)
+      ) {
+        entries.push({
+          url: file.href,
+          label: size ? `${title} (${size})` : title,
+          id: "",
+          variant: "default",
+          provider: "HubDrive",
+        })
+      }
+    }
+    return entries
+  }
+  const getArchiveSources = ({ root, url }) => {
+    const sources = new Map()
+    for (const link of root.querySelectorAll(
+      "main article.post .entry-content a[href]"
+    )) {
+      const href = httpsUrl(link.getAttribute("href"), url.href)?.href
+      const provider = getReleaseProvider(href)
+      if (["HubCloud", "HubDrive", "HubCDN"].includes(provider)) {
+        if (sources.has(provider) && sources.get(provider).href !== href) {
+          return null
+        }
+        sources.set(provider, { href })
+      }
+    }
+    return sources
+  }
+  const getRecoveryEntries = async ({ root, url }) => {
+    const script = [...root.querySelectorAll("script:not([src])")].find(
+      (node) => node.textContent.includes("const Q_INITIAL")
+    )
+    const literal = script?.textContent.match(
+      /\bconst Q_INITIAL\s*=\s*("(?:[^"\\]|\\.)*");/
+    )?.[1]
+    if (!literal) {
+      return []
+    }
+    let query
+    try {
+      query = JSON.parse(literal)
+    } catch {
+      return []
+    }
+    if (!query) {
+      return []
+    }
+    const readPage = (page) => {
+      const request = new URL(url)
+      request.search = new URLSearchParams({
+        api: "search",
+        q: query,
+        page: String(page),
+        from_ac: url.searchParams.get("from_ac"),
+      })
+      return readProviderPage(request, false, true)
+    }
+    const first = await readPage(1)
+    if (!Array.isArray(first?.hits)) {
+      return []
+    }
+    const exact = query.match(
+      /^(.*?)\bS(\d{1,2})[ ._-]*Episode[ ._-]*(\d{1,3})\b/i
+    )
+    const quality = query
+      .match(/\b(?:480p|720p|1080p|2160p|4k)\b/i)?.[0]
+      .toLowerCase()
+    const normalizeTitle = (value) =>
+      value
+        .toLowerCase()
+        .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+        .trim()
+    const matches = (label) => {
+      if (!exact) {
+        return true
+      }
+      const episode = label.match(
+        /^(.*?)\bS(\d{1,2})[ ._-]*E(?:p(?:isode)?)?[ ._-]*(\d{1,3})\b(?![ ._-]*[-–][ ._-]*\d)/i
+      )
+      return (
+        episode &&
+        Number(episode[2]) === Number(exact[2]) &&
+        Number(episode[3]) === Number(exact[3]) &&
+        normalizeTitle(episode[1]).endsWith(normalizeTitle(exact[1])) &&
+        (!quality || label.toLowerCase().includes(quality))
+      )
+    }
+    const toEntries = (hits) =>
+      hits.flatMap((hit) => {
+        const share = providerUrl(hit?.url)
+        const label = typeof hit?.file_name === "string" && hit.file_name.trim()
+        return label &&
+          share &&
+          canonicalShareUrl(share.href)?.hostname === "hubcloud.pw" &&
+          matches(label)
+          ? [
+              {
+                url: share.href,
+                label,
+                id: "",
+                variant: "default",
+                provider: "HubCloud",
+              },
+            ]
+          : []
+      })
+    const entries = toEntries(first.hits.slice(0, 20))
+    if (!exact || entries.length || !(first.per_page > 0)) {
+      return entries
+    }
+    const additional = Math.min(4, Math.ceil(first.found / first.per_page) - 1)
+    const pages = await Promise.all(
+      Array.from({ length: additional }, (_, index) => readPage(index + 2))
+    )
+    return toEntries(
+      pages.flatMap((page) =>
+        Array.isArray(page?.hits) ? page.hits.slice(0, 20) : []
+      )
+    )
+  }
   const fetchReleaseMirrors = async (providers) => {
     const visited = new Set()
     let requiresBrowser = false
@@ -4186,7 +4249,20 @@ html.userpatch-generated-page :is(.note, .note-text) {
         return null
       }
       visited.add(url.href)
-      const page = await readProviderPage(url)
+      let page = await readProviderPage(url)
+      const canonical = canonicalShareUrl(url.href)
+      if (
+        !page?.requiresBrowser &&
+        !page?.root &&
+        canonical &&
+        canonical.href !== url.href
+      ) {
+        if (visited.has(canonical.href)) {
+          return null
+        }
+        visited.add(canonical.href)
+        page = await readProviderPage(canonical)
+      }
       if (!page) {
         return null
       }
@@ -4198,35 +4274,99 @@ html.userpatch-generated-page :is(.note, .note-text) {
       if (share) {
         return readChain(share, remaining - 1)
       }
+      if (isArchive(page.url)) {
+        const sources = getArchiveSources(page)
+        const mirrors = sources?.size ? await resolveSources(sources) : []
+        return mirrors.length ? mirrors : null
+      }
+      if (isHubCloudRecoveryUrl(page.url)) {
+        const entries = await getRecoveryEntries(page)
+        if (entries.length === 1) {
+          return (
+            (await readChain(providerUrl(entries[0].url), remaining - 1)) ||
+            entries
+          )
+        }
+        return entries.length ? entries : null
+      }
+      const entries = getPackEntries(page)
+      if (entries.length) {
+        return entries
+      }
       const mirrors = getMirrors(page)
       if (mirrors.length) {
         return mirrors
       }
-      for (const link of page.root.querySelectorAll("a[href]")) {
-        const candidate = providerUrl(link.getAttribute("href"), page.url.href)
-        if (
-          candidate &&
-          ((isHubCloudDownloadUrl(candidate.href) &&
-            (candidate.hostname === page.url.hostname ||
-              candidate.hostname === "gamerxyt.com") &&
-            /generate\s+(?:direct\s+)?download\s+link/i.test(
-              link.textContent
-            )) ||
-            (candidate.hostname.startsWith("hubcloud.") &&
-              /hub\s*cloud/i.test(link.textContent))) &&
-          !visited.has(candidate.href)
-        ) {
-          return readChain(candidate, remaining - 1)
+      const handoff = [...page.root.querySelectorAll("a[href]")].find(
+        (link) => {
+          const candidate = providerUrl(
+            link.getAttribute("href"),
+            page.url.href
+          )
+          return (
+            candidate &&
+            !visited.has(candidate.href) &&
+            ((isHubCloudDownloadUrl(candidate.href) &&
+              (candidate.hostname === page.url.hostname ||
+                candidate.hostname === "gamerxyt.com") &&
+              /generate\s+(?:direct\s+)?download\s+link/i.test(
+                link.textContent
+              )) ||
+              canonicalShareUrl(candidate.href)?.hostname === "hubcloud.pw")
+          )
         }
+      )
+      if (!handoff) {
+        return null
       }
-      return null
+      return readChain(
+        providerUrl(handoff.getAttribute("href"), page.url.href),
+        remaining - 1
+      )
     }
-    const mirrors =
-      (await readChain(providerUrl(providers.get("HubCloud")?.href), 4)) ||
-      (await readChain(providerUrl(providers.get("HubDrive")?.href), 4)) ||
+    const readShare = async (href) =>
+      (await readChain(providerUrl(href), 4)) ||
+      readChain(canonicalShareUrl(href), 4)
+    const resolveCloud = async (sources) =>
+      (await readShare(
+        sources.get("Source")?.href || sources.get("HUBLinks")?.href
+      )) ||
+      (await readShare(sources.get("HubCloud")?.href)) ||
+      (await readShare(sources.get("HubDrive")?.href)) ||
       []
+    const resolveCdn = async (href) => {
+      const url = providerUrl(href)
+      if (!url) {
+        return null
+      }
+      const page = isHubCdnWrapper(url) ? { url } : await readProviderPage(url)
+      requiresBrowser ||= Boolean(page?.requiresBrowser)
+      const wrapper = page && !page.requiresBrowser && getHubCdnWrapper(page)
+      const target = wrapper && httpsUrl(wrapper.searchParams.get("link"))
+      if (!target || !isDirectFileLink(target.href)) {
+        return null
+      }
+      return {
+        url: target.href,
+        id: "",
+        label: "HubCDN Server",
+        provider: "HubCDN",
+        variant: "cloudflare",
+        playable: true,
+      }
+    }
+    const resolveSources = async (sources) => {
+      const [mirrors, cdn] = await Promise.all([
+        resolveCloud(sources),
+        resolveCdn(sources.get("HubCDN")?.href),
+      ])
+      if (cdn && !mirrors.some((mirror) => mirror.url === cdn.url)) {
+        mirrors.push(cdn)
+      }
+      return mirrors
+    }
     return {
-      mirrors,
+      mirrors: await resolveSources(providers),
       requiresBrowser,
     }
   }
@@ -4246,13 +4386,16 @@ html.userpatch-generated-page :is(.note, .note-text) {
   }
   const renderFetchedMirrors = (output, mirrors, onOpen) => {
     output.replaceChildren()
-    for (const { url, label, id, playable } of mirrors) {
+    for (const { url, label, id, playable, provider } of mirrors) {
       const link = document.createElement("a")
       link.href = url
       link.target = "_blank"
       link.rel = "noopener noreferrer"
       link.dataset.noSwup = ""
       link.dataset.originalId = id
+      if (provider) {
+        link.dataset.userpatchProvider = provider
+      }
       if (playable) {
         link.dataset.userpatchDirectMirror = "true"
       }
@@ -4267,248 +4410,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
     return output.querySelector(".userpatch-btn-group") !== null
   }
 
-  // src/4khdhub/icons.js
-  const LUCIDE_ICON_SHAPES = {
-    "external-link": [
-      ["path", { d: "M15 3h6v6" }],
-      ["path", { d: "M10 14 21 3" }],
-      [
-        "path",
-        { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" },
-      ],
-    ],
-    film: [
-      [
-        "rect",
-        {
-          width: "18",
-          height: "18",
-          x: "3",
-          y: "3",
-          rx: "2",
-        },
-      ],
-      ["path", { d: "M7 3v18" }],
-      ["path", { d: "M3 7.5h4" }],
-      ["path", { d: "M3 12h18" }],
-      ["path", { d: "M3 16.5h4" }],
-      ["path", { d: "M17 3v18" }],
-      ["path", { d: "M17 7.5h4" }],
-      ["path", { d: "M17 16.5h4" }],
-    ],
-    "arrow-left": [
-      ["path", { d: "m12 19-7-7 7-7" }],
-      ["path", { d: "M19 12H5" }],
-    ],
-    "arrow-right": [
-      ["path", { d: "M5 12h14" }],
-      ["path", { d: "m12 5 7 7-7 7" }],
-    ],
-    "arrow-up": [
-      ["path", { d: "m5 12 7-7 7 7" }],
-      ["path", { d: "M12 19V5" }],
-    ],
-    "audio-lines": [
-      ["path", { d: "M2 10v3" }],
-      ["path", { d: "M6 6v11" }],
-      ["path", { d: "M10 3v18" }],
-      ["path", { d: "M14 8v7" }],
-      ["path", { d: "M18 5v13" }],
-      ["path", { d: "M22 10v3" }],
-    ],
-    "chevron-down": [["path", { d: "m6 9 6 6 6-6" }]],
-    "chevron-up": [["path", { d: "m18 15-6-6-6 6" }]],
-    check: [["path", { d: "m20 6-11 11-5-5" }]],
-    clapperboard: [
-      ["path", { d: "m12.296 3.464 3.02 3.956" }],
-      [
-        "path",
-        {
-          d: "M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z",
-        },
-      ],
-      ["path", { d: "M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }],
-      ["path", { d: "m6.18 5.276 3.1 3.899" }],
-    ],
-    "file-archive": [
-      [
-        "path",
-        {
-          d: "M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5",
-        },
-      ],
-      ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }],
-      ["path", { d: "M8 12v-1" }],
-      ["path", { d: "M8 18v-2" }],
-      ["path", { d: "M8 7V6" }],
-      [
-        "circle",
-        {
-          cx: "8",
-          cy: "20",
-          r: "2",
-        },
-      ],
-    ],
-    "file-play": [
-      [
-        "path",
-        {
-          d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
-        },
-      ],
-      ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }],
-      [
-        "path",
-        {
-          d: "M15.033 13.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56v-4.704a.645.645 0 0 1 .967-.56z",
-        },
-      ],
-    ],
-    download: [
-      ["path", { d: "M12 15V3" }],
-      ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }],
-      ["path", { d: "m7 10 5 5 5-5" }],
-    ],
-    house: [
-      ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" }],
-      [
-        "path",
-        {
-          d: "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
-        },
-      ],
-    ],
-    info: [
-      [
-        "circle",
-        {
-          cx: "12",
-          cy: "12",
-          r: "10",
-        },
-      ],
-      ["path", { d: "M12 16v-4" }],
-      ["path", { d: "M12 8h.01" }],
-    ],
-    menu: [
-      ["path", { d: "M4 5h16" }],
-      ["path", { d: "M4 12h16" }],
-      ["path", { d: "M4 19h16" }],
-    ],
-    moon: [
-      [
-        "path",
-        {
-          d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
-        },
-      ],
-    ],
-    play: [
-      [
-        "path",
-        {
-          d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
-        },
-      ],
-    ],
-    search: [
-      ["path", { d: "m21 21-4.34-4.34" }],
-      [
-        "circle",
-        {
-          cx: "11",
-          cy: "11",
-          r: "8",
-        },
-      ],
-    ],
-    tv: [
-      ["path", { d: "m17 2-5 5-5-5" }],
-      [
-        "rect",
-        {
-          width: "20",
-          height: "15",
-          x: "2",
-          y: "7",
-          rx: "2",
-        },
-      ],
-    ],
-    x: [
-      ["path", { d: "M18 6 6 18" }],
-      ["path", { d: "m6 6 12 12" }],
-    ],
-  }
-  const LUCIDE_ICON_RULES = [
-    ["#menu-toggle svg", "menu"],
-    ["#search-toggle svg, .search-icon, .search-icon-overlay", "search"],
-    ["#theme-toggle .theme-icon", "moon"],
-    [
-      "#close-mobile-menu svg, #close-search svg, #close-trailer svg, #search-overlay .close-button svg",
-      "x",
-    ],
-    [".nav-link.dropdown-toggle svg, .dropdown-indicator", "chevron-down"],
-    [".breadcrumb svg", "arrow-left"],
-    ["#play-btn svg, #trailer-btn svg", "play"],
-    [
-      ".download-header .chevron-icon, .series-season-toggle .chevron-icon",
-      "chevron-down",
-    ],
-    [
-      ".download-item a.btn .responsive-icon, .episode-links a.btn .responsive-icon",
-      "download",
-    ],
-    ['#series-tabs .series-tab[data-tab="episodes"] svg', "clapperboard"],
-    [".content-main .info-box > div:first-child > svg", "info"],
-    [".pagination-next svg, a[rel='next'] svg", "arrow-right"],
-    [
-      ".pagination-prev svg, .pagination-previous svg, a[rel='prev'] svg",
-      "arrow-left",
-    ],
-    ["#back-to-top svg", "arrow-up"],
-  ]
-  const applyLucideIcon = (svg, name) => {
-    if (svg.dataset.userpatchLucideIcon === name) {
-      return
-    }
-    const replacement = createLucideIcon(name)
-    svg.replaceChildren(...replacement.childNodes)
-    for (const attribute of [
-      "width",
-      "height",
-      "viewBox",
-      "fill",
-      "stroke",
-      "stroke-width",
-      "stroke-linecap",
-      "stroke-linejoin",
-      "aria-hidden",
-      "focusable",
-    ]) {
-      svg.setAttribute(attribute, replacement.getAttribute(attribute))
-    }
-    svg.dataset.userpatchLucideIcon = name
-  }
-  const normalizeLucideIcons = (root = document) => {
-    const isSeriesDetail = Boolean(
-      root.querySelector("#series-tabs") &&
-      root.querySelector("#complete-pack, #episodes")
-    )
-    for (const [selector, name] of LUCIDE_ICON_RULES) {
-      if (isSeriesDetail && selector.includes(".download-item a.btn")) {
-        continue
-      }
-      for (const svg of root.querySelectorAll(selector)) {
-        applyLucideIcon(svg, name)
-      }
-    }
-  }
-  const createLucideIcon = (name) =>
-    createLucideIcon$2(name, LUCIDE_ICON_SHAPES)
-
-  // src/4khdhub/fetch-links.js
+  // src/shared/fetch-links.js
   const copyResolvedShare = async (url) => {
     try {
       if (typeof GM_setClipboard === "function") {
@@ -4518,13 +4420,16 @@ html.userpatch-generated-page :is(.note, .note-text) {
     } catch {}
     return copyToClipboard(url.href)
   }
+  const providerLogos = {
+    HubCloud: HUBCLOUD_LOGO_DATA_URI,
+    HubDrive: HUBDRIVE_LOGO_DATA_URI,
+    HubCDN: HUBCDN_LOGO_DATA_URI,
+  }
   let menuId = 0
   const createAction = (label, icon) => {
     const button = document.createElement("button")
     button.type = "button"
-    button.append(
-      icon === "copy" ? createLucideIcon$1(icon) : createLucideIcon(icon)
-    )
+    button.append(createLucideIcon$1(icon))
     button.setAttribute("aria-label", label)
     return button
   }
@@ -4533,11 +4438,12 @@ html.userpatch-generated-page :is(.note, .note-text) {
       return
     }
     const providers = new Map(
-      [
-        ...actions.querySelectorAll(
-          'a[aria-label="HubCloud"], a[aria-label="HubDrive"]'
-        ),
-      ].map((anchor) => [anchor.getAttribute("aria-label"), anchor])
+      [...actions.querySelectorAll("a[href]")]
+        .map((anchor) => [
+          getReleaseProvider(anchor.href, anchor.getAttribute("aria-label")),
+          anchor,
+        ])
+        .filter(([provider]) => provider)
     )
     const sources = [...providers]
     if (!sources.length || typeof GM_xmlhttpRequest !== "function") {
@@ -4553,7 +4459,10 @@ html.userpatch-generated-page :is(.note, .note-text) {
     showLabel.className = "userpatch-btn-label"
     let hasMirrors = false
     const renderShowState = (loading = false) => {
-      const label = hasMirrors ? "Refresh" : "Show links"
+      let label = hasMirrors ? "Refresh" : "Show links"
+      if (loading) {
+        label = "Working…"
+      }
       group.classList.toggle("userpatch-fetch-loaded", hasMirrors)
       show.disabled = loading
       if (loading) {
@@ -4561,7 +4470,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
       } else {
         show.removeAttribute("aria-busy")
       }
-      show.setAttribute("aria-label", loading ? "Fetching links" : label)
+      show.setAttribute("aria-label", label)
       showLabel.textContent = label
       const readyIcon = hasMirrors
         ? createLucideIcon$1("refresh-cw")
@@ -4570,25 +4479,44 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
     renderShowState()
     const more = createAction("More link options", "chevron-down")
-    more.className = COPY_BUTTON_CLASS
+    more.className = "userpatch-fetch-more"
     const menu = document.createElement("div")
     menu.id = `userpatch-fetch-menu-${++menuId}`
-    menu.className = "userpatch-season-popup userpatch-fetch-menu"
+    menu.className = "userpatch-fetch-menu"
     menu.setAttribute("popover", "auto")
     more.setAttribute("popovertarget", menu.id)
     more.setAttribute("aria-controls", menu.id)
-    menu.addEventListener("beforetoggle", ({ newState }) => {
+    const anchored = CSS.supports("position-area: block-end span-inline-start")
+    let menuListeners
+    menu.addEventListener("toggle", ({ newState }) => {
       more.setAttribute("aria-expanded", String(newState === "open"))
-      if (newState === "open") {
+      menuListeners?.abort()
+      if (newState === "open" && !anchored) {
         const rect = more.getBoundingClientRect()
         menu.style.insetInlineEnd = `${Math.max(8, innerWidth - rect.right)}px`
-        if (innerHeight - rect.bottom >= 104) {
+        if (innerHeight - rect.bottom >= menu.offsetHeight + 4) {
           menu.style.insetBlockStart = `${rect.bottom + 4}px`
           menu.style.insetBlockEnd = "auto"
         } else {
           menu.style.insetBlockStart = "auto"
           menu.style.insetBlockEnd = `${innerHeight - rect.top + 4}px`
         }
+        menuListeners = new AbortController()
+        const { signal } = menuListeners
+        window.addEventListener(
+          "scroll",
+          (event) => {
+            if (!menu.contains(event.target)) {
+              menu.hidePopover()
+              menuListeners.abort()
+            }
+          },
+          {
+            capture: true,
+            signal,
+          }
+        )
+        window.addEventListener("resize", () => menu.hidePopover(), { signal })
       }
     })
     const results = document.createElement("div")
@@ -4599,10 +4527,13 @@ html.userpatch-generated-page :is(.note, .note-text) {
     output.className = "userpatch-fetch-output"
     results.append(status, output)
     for (const [provider, anchor] of sources) {
-      const label = `Copy ${provider}`
+      const source = provider === "Source"
+      const label = source ? "Copy link" : `Copy ${provider}`
       const button = createAction(label, "copy")
-      button.classList.add("userpatch-season-option")
-      button.append(label)
+      button.classList.add("userpatch-fetch-menu-action")
+      const copyLabel = document.createElement("span")
+      copyLabel.textContent = label
+      button.append(copyLabel)
       button.addEventListener("click", async () => {
         button.disabled = true
         button.setAttribute("aria-busy", "true")
@@ -4617,7 +4548,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
             showCopiedFeedback(button, {
               label,
               text: label,
-              copiedLabel: `${provider} copied`,
+              copiedLabel: source ? "Link copied" : `${provider} copied`,
               copiedText: "Copied",
               showTitle: false,
             })
@@ -4629,13 +4560,28 @@ html.userpatch-generated-page :is(.note, .note-text) {
           button.removeAttribute("aria-busy")
         }
       })
-      menu.append(button)
+      const open = document.createElement("a")
+      open.href = anchor.href
+      open.target = "_blank"
+      open.rel = "noopener noreferrer"
+      open.className = "userpatch-fetch-menu-action"
+      const openLabel = document.createElement("span")
+      openLabel.textContent = source ? "Open link" : `Open ${provider}`
+      open.append(createLucideIcon$1("external-link"), openLabel)
+      if (providerLogos[provider]) {
+        const logo = `url("${providerLogos[provider]}")`
+        open.style.setProperty("--userpatch-provider-logo", logo)
+        button.style.setProperty("--userpatch-provider-logo", logo)
+      }
+      menu.append(button, open)
       anchor.classList.add("userpatch-fetch-original")
     }
     const recordOpened = (url) => {
       const item = row.closest(".userpatch-release-item")
-      markReleaseOpened(row, item)
-      saveOpenedRelease(item?.dataset.userpatchFilename, url)
+      if (item) {
+        markReleaseOpened(row, item)
+        saveOpenedRelease(item.dataset.userpatchFilename, url)
+      }
     }
     show.addEventListener("click", async () => {
       recordOpened()
@@ -4658,6 +4604,9 @@ html.userpatch-generated-page :is(.note, .note-text) {
           return
         }
         hasMirrors = renderFetchedMirrors(output, resolved, recordOpened)
+        status.textContent = hasMirrors ? "" : "No mirrors found."
+      } catch {
+        status.textContent = "Could not load mirrors. Try again."
       } finally {
         renderShowState()
       }
@@ -4666,13 +4615,13 @@ html.userpatch-generated-page :is(.note, .note-text) {
     actions.append(group, menu)
     row.append(results)
   }
-  const FETCH_LINKS_CSS = `
+  const fetchLinksCss = (mobileLayoutBreakpointRem) => `
 ${BUTTON_GROUP_CSS}
 html.userpatch-maia[data-userpatch-fetch-links] {
   --userpatch-fetch-label-size: 0.875rem;
   --userpatch-fetch-control-inner-size: calc(var(--userpatch-fetch-label-size) + 1.25rem);
 }
-@media (min-width: ${CONFIG$1.mobileLayoutBreakpointRem + 0.01}rem) {
+@media (min-width: ${mobileLayoutBreakpointRem + 0.01}rem) {
   html.userpatch-maia[data-userpatch-fetch-links] {
     --userpatch-fetch-label-size: 1rem;
   }
@@ -4745,6 +4694,8 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button 
   color: inherit !important;
   box-shadow: none !important;
   font: inherit;
+  /* The host may only load its regular face, even when CSS requests 500. */
+  font-family: system-ui, sans-serif !important;
   font-weight: 500;
   line-height: 1.25rem;
   cursor: pointer;
@@ -4754,8 +4705,12 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:
   border-end-end-radius: 0;
 }
 html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:last-child {
+  box-sizing: border-box;
   inline-size: var(--userpatch-fetch-control-inner-size);
-  padding: 0;
+  min-inline-size: var(--userpatch-fetch-control-inner-size);
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
   border-inline-start: 1px solid color-mix(in oklch, currentColor 22%, transparent) !important;
   border-start-start-radius: 0;
   border-end-start-radius: 0;
@@ -4764,7 +4719,8 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group:hover {
   --userpatch-button-tint: 22%;
 }
 html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group.userpatch-fetch-loaded {
-  ${KUMO_MUTED_BUTTON_TOKENS}
+  --userpatch-btn-bg: light-dark(#d7e6f7, #244767);
+  --userpatch-btn-color: light-dark(#112a46, #f1f7ff);
 }
 html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:focus-visible {
   z-index: 1;
@@ -4780,15 +4736,15 @@ html.userpatch-maia :is(.userpatch-fetch-group, .userpatch-fetch-output) svg {
   block-size: var(--userpatch-fetch-label-size);
   flex: none;
 }
-/* The arrow path occupies less of its view box than the copy glyph. */
-html.userpatch-maia .userpatch-fetch-output svg[data-userpatch-lucide-icon="arrow-down-to-line"] {
-  inline-size: calc(var(--userpatch-fetch-label-size) + 0.125rem);
-  block-size: calc(var(--userpatch-fetch-label-size) + 0.125rem);
+/* The smaller chevron path needs a larger view box to match the other glyphs. */
+html.userpatch-maia .userpatch-fetch-group > .userpatch-fetch-more svg {
+  inline-size: calc(var(--userpatch-fetch-label-size) + 0.25rem);
+  block-size: calc(var(--userpatch-fetch-label-size) + 0.25rem);
 }
-html.userpatch-maia[data-userpatch-fetch-links] :is(.userpatch-fetch-group, .userpatch-fetch-output) .userpatch-btn-label,
-html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu button > span {
+html.userpatch-maia[data-userpatch-fetch-links] :is(.userpatch-fetch-group, .userpatch-fetch-output) .userpatch-btn-label {
   font-size: var(--userpatch-fetch-label-size) !important;
-  font-weight: 500;
+  font-weight: 500 !important;
+  font-family: inherit !important;
   line-height: 1.25;
   text-box: trim-both cap alphabetic;
 }
@@ -4823,6 +4779,8 @@ html.userpatch-maia .userpatch-fetch-menu {
   inline-size: max-content;
   min-inline-size: 9rem;
   max-inline-size: calc(100vw - 1rem);
+  max-block-size: calc(100dvh - 1rem);
+  overflow: auto;
   margin: 0;
   padding: 0.25rem;
   border: 1px solid var(--maia-border);
@@ -4831,17 +4789,31 @@ html.userpatch-maia .userpatch-fetch-menu {
   color: var(--maia-popover-foreground);
   box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
 }
-html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu button {
+@supports (position-area: block-end span-inline-start) {
+  html.userpatch-maia .userpatch-fetch-menu {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-visibility: anchors-visible;
+    margin-block: 0.25rem;
+  }
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu .userpatch-fetch-menu-action {
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 0.5rem;
   inline-size: 100%;
+  box-sizing: border-box;
+  margin: 0 !important;
   text-align: start;
+  text-decoration: none;
   white-space: nowrap;
   min-block-size: calc(var(--userpatch-fetch-control-inner-size) + 2px);
   padding: 0.375rem 0.75rem;
-  font-size: var(--userpatch-fetch-label-size) !important;
+  font: inherit;
+  font-family: system-ui, sans-serif !important;
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
   line-height: 1.35;
   border: 0;
   border-radius: 0.5rem;
@@ -4849,13 +4821,24 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu button {
   color: inherit;
   cursor: pointer;
 }
-html.userpatch-maia .userpatch-fetch-menu button:hover {
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu .userpatch-fetch-menu-action > span {
+  font: inherit !important;
+}
+html.userpatch-maia .userpatch-fetch-menu .userpatch-fetch-menu-action[style]::after {
+  content: "";
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-inline-start: auto;
+  background: var(--userpatch-provider-logo) center / contain no-repeat;
+}
+html.userpatch-maia .userpatch-fetch-menu .userpatch-fetch-menu-action:hover {
   background: var(--maia-accent);
 }
 html.userpatch-maia .userpatch-fetch-menu svg {
   flex: none;
-  inline-size: var(--userpatch-fetch-label-size);
-  block-size: var(--userpatch-fetch-label-size);
+  inline-size: 1em !important;
+  block-size: 1em !important;
 }
 html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row:has(> .userpatch-fetch-results) {
   display: grid;
@@ -4873,7 +4856,7 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
   grid-row: 2;
   margin-block-start: 0.5rem;
 }
-@media (max-width: ${CONFIG$1.mobileLayoutBreakpointRem}rem) {
+@media (max-width: ${mobileLayoutBreakpointRem}rem) {
   html.userpatch-maia[data-userpatch-fetch-links] {
     --userpatch-fetch-control-inner-size: 2.625rem;
   }
@@ -4916,6 +4899,401 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
     overflow-wrap: anywhere;
     white-space: normal;
   }
+}
+`
+
+  // src/shared/mobile-menu.js
+  const createMobileMenu = (id, logo, siteName, closeIcon) => {
+    const menu = document.createElement("dialog")
+    menu.className = "userpatch-mobile-menu"
+    menu.id = id
+    menu.setAttribute("aria-label", "Site menu")
+    const header = document.createElement("header")
+    header.className = "userpatch-mobile-menu-header"
+    const brand = document.createElement("a")
+    brand.className = "userpatch-mobile-menu-brand"
+    brand.href = "/"
+    brand.dataset.noSwup = ""
+    const image = document.createElement("img")
+    image.src = logo
+    image.alt = siteName
+    brand.append(image)
+    const close = document.createElement("button")
+    close.type = "button"
+    close.className = "userpatch-mobile-menu-close"
+    close.autofocus = true
+    close.setAttribute("aria-label", "Close menu")
+    close.append(closeIcon)
+    close.addEventListener("click", () => menu.close())
+    header.append(brand, close)
+    menu.append(header)
+    menu.addEventListener("click", (event) => {
+      if (event.target.closest("a[href]")) {
+        menu.close()
+      }
+    })
+    return menu
+  }
+  const bindMobileMenuButton = (button, id, openMenu) => {
+    button.setAttribute("aria-haspopup", "dialog")
+    button.setAttribute("aria-controls", id)
+    button.addEventListener("click", openMenu)
+  }
+  const MOBILE_MENU_CSS = `
+html.userpatch-maia .userpatch-mobile-menu[open] {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px))
+    max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 0;
+  background: var(--maia-background);
+  color: var(--maia-foreground);
+}
+
+html.userpatch-maia .userpatch-mobile-menu-header {
+  display: flex;
+  min-block-size: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--maia-border);
+}
+
+html.userpatch-maia .userpatch-mobile-menu-close {
+  display: inline-flex;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--maia-foreground);
+  cursor: pointer;
+}
+html.userpatch-maia .userpatch-mobile-menu-close:focus-visible {
+  outline: 2px solid var(--maia-ring) !important;
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+html.userpatch-maia .userpatch-mobile-menu::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+html.userpatch-maia .userpatch-mobile-menu-brand img {
+  display: block;
+  inline-size: 7rem;
+  block-size: 2.5rem;
+  object-fit: contain;
+}
+
+`
+
+  // src/shared/poster-frame.js
+  const POSTER_FRAME_CSS = `
+html.userpatch-maia :is(.movie-card-image, .content-sidebar .poster-image,
+  .userpatch-poster-frame, main#main-content.userpatch-listing-ready li.thumb figure > a) {
+  position: relative;
+}
+
+html.userpatch-maia :is(.movie-card-image, .content-sidebar .poster-image,
+  .userpatch-poster-frame, main#main-content.userpatch-listing-ready li.thumb figure > a)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: var(--maia-poster-gloss);
+  pointer-events: none;
+}
+`
+
+  // src/shared/results-grid.js
+  const RESULTS_GRID_CSS = `
+html.userpatch-maia .card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  column-gap: 1rem !important;
+  row-gap: 2rem !important;
+  padding: 0 !important;
+}
+
+html.userpatch-maia .movie-card {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: visible;
+  gap: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--maia-foreground) !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  transition: none !important;
+}
+
+html.userpatch-maia .movie-card-image {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--maia-poster-border) !important;
+  border-radius: 1rem !important;
+  background: var(--maia-muted) !important;
+  box-shadow: var(--maia-card-depth-shadow) !important;
+  transition: none !important;
+}
+
+html.userpatch-maia .movie-card-image > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transform: none !important;
+  transition: none !important;
+}
+
+html.userpatch-maia .quality-badges,
+html.userpatch-maia .movie-card-overlay {
+  display: none !important;
+  transition: none !important;
+}
+
+html.userpatch-maia .movie-card-content {
+  display: flex;
+  min-block-size: 3rem;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.75rem 0.25rem 0 !important;
+  background: transparent !important;
+  color: var(--maia-card-foreground) !important;
+}
+
+html.userpatch-maia .movie-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 !important;
+  color: var(--maia-foreground) !important;
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  text-align: center !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+html.userpatch-maia .movie-card-meta {
+  padding-block-start: 0.125rem !important;
+  color: var(--maia-muted-foreground) !important;
+  font-size: 1rem !important;
+  line-height: 1.4 !important;
+  text-align: center;
+}
+
+html.userpatch-maia .pagination-container {
+  display: flex;
+  justify-content: center;
+  margin-block: 2rem 1rem !important;
+}
+
+html.userpatch-maia .pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html.userpatch-maia .pagination-item,
+html.userpatch-maia .page-item,
+html.userpatch-maia .page-link {
+  display: inline-flex;
+  inline-size: 2.5rem;
+  min-inline-size: 2.5rem;
+  block-size: 2.5rem;
+  min-block-size: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--maia-radius-xl) !important;
+  background: transparent !important;
+  color: var(--maia-foreground) !important;
+  font-size: 1rem !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.userpatch-maia .pagination-item:hover,
+  html.userpatch-maia .page-link:hover {
+    background: var(--maia-muted) !important;
+  }
+}
+
+html.userpatch-maia .pagination-item:active,
+html.userpatch-maia .page-link:active {
+  transform: scale(0.96);
+  background: var(--maia-muted) !important;
+}
+
+html.userpatch-maia .pagination-item.active,
+html.userpatch-maia .page-item.active .page-link,
+html.userpatch-maia .page-link[aria-current="page"] {
+  border-color: var(--maia-border) !important;
+  background: color-mix(in oklch, var(--maia-input) 30%, transparent) !important;
+  color: var(--maia-foreground) !important;
+}
+
+@media (max-width: 46rem) {
+  html.userpatch-maia .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 0.75rem !important;
+    row-gap: 1.5rem !important;
+  }
+}
+
+@media (min-width: 40rem) {
+  html.userpatch-maia .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  html.userpatch-maia .movie-card-image {
+    border-radius: 1.5rem !important;
+  }
+}
+
+@media (min-width: 48rem) {
+  html.userpatch-maia .card-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 64rem) {
+  html.userpatch-maia .card-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+}
+`
+
+  // src/shared/trailer.js
+  const findTrailerUrl = (root) => {
+    const candidate =
+      root.querySelector("[data-trailer-url]")?.dataset.trailerUrl
+    const links = Array.from(root.querySelectorAll("a[href]"))
+      .filter((link) => /trailer/i.test(link.textContent))
+      .map((link) => link.href)
+    const frames = Array.from(root.querySelectorAll("iframe[src]")).map(
+      (frame) => frame.getAttribute("src")
+    )
+    for (const source of [candidate, ...links, ...frames]) {
+      try {
+        const url = new URL(source, location.href)
+        let id = ""
+        if (
+          /^(www\.)?(youtube\.com|youtube-nocookie\.com)$/.test(url.hostname)
+        ) {
+          id =
+            url.searchParams.get("v") ||
+            url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ||
+            ""
+        } else if (url.hostname === "youtu.be") {
+          id = url.pathname.slice(1)
+        }
+        if (/^[\w-]{11}$/.test(id)) {
+          return `https://www.youtube-nocookie.com/embed/${id}`
+        }
+        if (/^(?:player\.)?vimeo\.com$/.test(url.hostname)) {
+          const video = url.pathname.match(/^\/(?:video\/)?(\d+)\/?$/)?.[1]
+          if (video) {
+            return `https://player.vimeo.com/video/${video}`
+          }
+        }
+      } catch {}
+    }
+    return null
+  }
+  const createTrailer = (url) => {
+    if (!url) {
+      return null
+    }
+    const section = document.createElement("div")
+    section.className = "userpatch-trailer"
+    const frame = document.createElement("div")
+    frame.className = "userpatch-trailer-frame"
+    const player = document.createElement("iframe")
+    player.src = url
+    player.title = "Trailer"
+    player.loading = "lazy"
+    player.allow = "encrypted-media; fullscreen; picture-in-picture"
+    player.allowFullscreen = true
+    player.referrerPolicy = "strict-origin-when-cross-origin"
+    frame.append(player)
+    section.append(frame)
+    return section
+  }
+  const TRAILER_CSS = `
+html.userpatch-maia .userpatch-detail-info .userpatch-trailer {
+  display: block;
+  inline-size: 100%;
+  margin: 1.5rem 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+@media (min-width: 52.01rem) {
+  html.userpatch-maia .userpatch-detail-info .userpatch-trailer {
+    max-inline-size: 640px;
+  }
+}
+html.userpatch-maia .userpatch-trailer-frame {
+  aspect-ratio: 16 / 9;
+  inline-size: 100%;
+  overflow: clip;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 1rem;
+  background: var(--maia-card);
+}
+html.userpatch-maia .userpatch-trailer-frame > iframe {
+  display: block !important;
+  position: static !important;
+  inline-size: 100% !important;
+  block-size: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
 }
 `
 
@@ -6541,43 +6919,7 @@ html.userpatch-maia .latest-releases-title svg {
   fill: currentColor !important;
 }
 
-html.userpatch-maia .card-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  grid-auto-rows: 1fr;
-  align-items: stretch;
-  column-gap: 1rem !important;
-  row-gap: 2rem !important;
-  padding: 0 !important;
-}
-
-html.userpatch-maia .movie-card {
-  display: flex;
-  min-inline-size: 0;
-  flex-direction: column;
-  align-items: stretch;
-  overflow: visible;
-  gap: 0;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: var(--maia-foreground) !important;
-  box-shadow: none !important;
-  text-decoration: none !important;
-  transition: none !important;
-}
-
-html.userpatch-maia .movie-card-image {
-  position: relative;
-  display: block;
-  inline-size: 100%;
-  aspect-ratio: 2 / 3;
-  overflow: hidden;
-  border: 1px solid var(--maia-poster-border) !important;
-  border-radius: 1rem !important;
-  background: var(--maia-muted) !important;
-  box-shadow: var(--maia-card-depth-shadow) !important;
-  transition: none !important;
-}
+${RESULTS_GRID_CSS}
 
 html.userpatch-maia .movie-card-image.userpatch-ongoing-poster {
   border: 2px solid transparent !important;
@@ -6639,114 +6981,6 @@ html.userpatch-maia .movie-card:focus-visible .movie-card-image.userpatch-ongoin
   border-color: transparent !important;
 }
 
-html.userpatch-maia .movie-card-image > img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  transform: none !important;
-  transition: none !important;
-}
-
-html.userpatch-maia .quality-badges,
-html.userpatch-maia .movie-card-overlay {
-  display: none !important;
-  transition: none !important;
-}
-
-html.userpatch-maia .movie-card-content {
-  display: flex;
-  min-block-size: 3rem;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: 0.25rem;
-  align-items: center;
-  padding: 0.75rem 0.25rem 0 !important;
-  background: transparent !important;
-  color: var(--maia-card-foreground) !important;
-}
-
-html.userpatch-maia .movie-card-title {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0 !important;
-  color: var(--maia-foreground) !important;
-  font-size: 1rem !important;
-  font-weight: 400 !important;
-  line-height: 1.4 !important;
-  text-align: center !important;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-html.userpatch-maia .movie-card-meta {
-  padding-block-start: 0.125rem !important;
-  color: var(--maia-muted-foreground) !important;
-  font-size: 1rem !important;
-  line-height: 1.4 !important;
-  text-align: center;
-}
-
-html.userpatch-maia .pagination-container {
-  display: flex;
-  justify-content: center;
-  margin-block: 2rem 1rem !important;
-}
-
-html.userpatch-maia .pagination {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem !important;
-  border: 0 !important;
-  background: transparent !important;
-}
-
-html.userpatch-maia .pagination-item,
-html.userpatch-maia .page-item,
-html.userpatch-maia .page-link {
-  display: inline-flex;
-  inline-size: 2.5rem;
-  min-inline-size: 2.5rem;
-  block-size: 2.5rem;
-  min-block-size: 2.5rem;
-  align-items: center;
-  justify-content: center;
-  padding: 0 !important;
-  border: 1px solid transparent !important;
-  border-radius: var(--maia-radius-xl) !important;
-  background: transparent !important;
-  color: var(--maia-foreground) !important;
-  font-size: 1rem !important;
-  font-weight: 500 !important;
-  text-decoration: none !important;
-  transition:
-    transform 140ms var(--ease-out),
-    background-color 140ms ease,
-    border-color 140ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html.userpatch-maia .pagination-item:hover,
-  html.userpatch-maia .page-link:hover {
-    background: var(--maia-muted) !important;
-  }
-}
-
-html.userpatch-maia .pagination-item:active,
-html.userpatch-maia .page-link:active {
-  transform: scale(0.96);
-  background: var(--maia-muted) !important;
-}
-
-html.userpatch-maia .pagination-item.active,
-html.userpatch-maia .page-item.active .page-link {
-  border-color: var(--maia-border) !important;
-  background: color-mix(in oklch, var(--maia-input) 30%, transparent) !important;
-  color: var(--maia-foreground) !important;
-}
-
 html.userpatch-maia #back-to-top {
   display: inline-flex;
   inline-size: 2.25rem;
@@ -6801,11 +7035,6 @@ html.userpatch-maia #back-to-top {
     padding-inline: 0.75rem !important;
   }
 
-  html.userpatch-maia .card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    column-gap: 0.75rem !important;
-    row-gap: 1.5rem !important;
-  }
 
   html.userpatch-maia .content-grid.container {
     grid-template-columns: minmax(0, 1fr);
@@ -6844,28 +7073,6 @@ html.userpatch-maia #back-to-top {
 
   html.userpatch-maia .up-download-table {
     min-inline-size: 39rem;
-  }
-}
-
-@media (min-width: 40rem) {
-  html.userpatch-maia .card-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-
-  html.userpatch-maia .movie-card-image {
-    border-radius: 1.5rem !important;
-  }
-}
-
-@media (min-width: 48rem) {
-  html.userpatch-maia .card-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-  }
-}
-
-@media (min-width: 64rem) {
-  html.userpatch-maia .card-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
   }
 }
 
@@ -8367,7 +8574,7 @@ html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip {
   z-index: 2147483647;
   display: inline-flex;
   width: max-content;
-  max-width: 20rem;
+  max-width: min(20rem, calc(100vw - 8px));
   align-items: center;
   padding: 0.375rem 0.75rem;
   border-radius: 1rem;
@@ -8376,7 +8583,7 @@ html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip {
   font-size: 0.75rem !important;
   font-weight: 400;
   line-height: 1.25;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, 2px) scale(0.95);
@@ -8404,6 +8611,7 @@ html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip[data-
 
 html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip::after {
   position: absolute;
+  left: var(--userpatch-tooltip-arrow, 50%);
   z-index: 0;
   inline-size: 0.625rem;
   block-size: 0.625rem;
@@ -8414,7 +8622,6 @@ html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip::afte
 
 html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip[data-side="top"]::after {
   inset-block-start: calc(100% - 0.3125rem);
-  inset-inline-start: 50%;
 }
 
 html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip[data-side="bottom"] {
@@ -8423,7 +8630,6 @@ html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip[data-
 
 html.userpatch-maia.userpatch-detail-page body .userpatch-provider-tooltip[data-side="bottom"]::after {
   inset-block-end: calc(100% - 0.3125rem);
-  inset-inline-start: 50%;
 }
 
 html.userpatch-maia.userpatch-detail-page .userpatch-release-item.userpatch-filter-hidden {
@@ -9450,7 +9656,7 @@ ${POSTER_FRAME_CSS}
 ${DETAIL_INFO_CSS}
 ${MOBILE_MENU_CSS}
 ${SETTINGS_CSS}
-${FETCH_LINKS_CSS}
+${fetchLinksCss(CONFIG$1.mobileLayoutBreakpointRem)}
 ${systemThemeCss(true)}
 `
 
@@ -9867,6 +10073,247 @@ ${systemThemeCss(true)}
       cleanup,
     }
   }
+
+  // src/4khdhub/icons.js
+  const LUCIDE_ICON_SHAPES = {
+    "external-link": [
+      ["path", { d: "M15 3h6v6" }],
+      ["path", { d: "M10 14 21 3" }],
+      [
+        "path",
+        { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" },
+      ],
+    ],
+    film: [
+      [
+        "rect",
+        {
+          width: "18",
+          height: "18",
+          x: "3",
+          y: "3",
+          rx: "2",
+        },
+      ],
+      ["path", { d: "M7 3v18" }],
+      ["path", { d: "M3 7.5h4" }],
+      ["path", { d: "M3 12h18" }],
+      ["path", { d: "M3 16.5h4" }],
+      ["path", { d: "M17 3v18" }],
+      ["path", { d: "M17 7.5h4" }],
+      ["path", { d: "M17 16.5h4" }],
+    ],
+    "arrow-left": [
+      ["path", { d: "m12 19-7-7 7-7" }],
+      ["path", { d: "M19 12H5" }],
+    ],
+    "arrow-right": [
+      ["path", { d: "M5 12h14" }],
+      ["path", { d: "m12 5 7 7-7 7" }],
+    ],
+    "arrow-up": [
+      ["path", { d: "m5 12 7-7 7 7" }],
+      ["path", { d: "M12 19V5" }],
+    ],
+    "audio-lines": [
+      ["path", { d: "M2 10v3" }],
+      ["path", { d: "M6 6v11" }],
+      ["path", { d: "M10 3v18" }],
+      ["path", { d: "M14 8v7" }],
+      ["path", { d: "M18 5v13" }],
+      ["path", { d: "M22 10v3" }],
+    ],
+    "chevron-down": [["path", { d: "m6 9 6 6 6-6" }]],
+    "chevron-up": [["path", { d: "m18 15-6-6-6 6" }]],
+    check: [["path", { d: "m20 6-11 11-5-5" }]],
+    clapperboard: [
+      ["path", { d: "m12.296 3.464 3.02 3.956" }],
+      [
+        "path",
+        {
+          d: "M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z",
+        },
+      ],
+      ["path", { d: "M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }],
+      ["path", { d: "m6.18 5.276 3.1 3.899" }],
+    ],
+    "file-archive": [
+      [
+        "path",
+        {
+          d: "M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5",
+        },
+      ],
+      ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }],
+      ["path", { d: "M8 12v-1" }],
+      ["path", { d: "M8 18v-2" }],
+      ["path", { d: "M8 7V6" }],
+      [
+        "circle",
+        {
+          cx: "8",
+          cy: "20",
+          r: "2",
+        },
+      ],
+    ],
+    "file-play": [
+      [
+        "path",
+        {
+          d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+        },
+      ],
+      ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }],
+      [
+        "path",
+        {
+          d: "M15.033 13.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56v-4.704a.645.645 0 0 1 .967-.56z",
+        },
+      ],
+    ],
+    download: [
+      ["path", { d: "M12 15V3" }],
+      ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }],
+      ["path", { d: "m7 10 5 5 5-5" }],
+    ],
+    house: [
+      ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" }],
+      [
+        "path",
+        {
+          d: "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+        },
+      ],
+    ],
+    info: [
+      [
+        "circle",
+        {
+          cx: "12",
+          cy: "12",
+          r: "10",
+        },
+      ],
+      ["path", { d: "M12 16v-4" }],
+      ["path", { d: "M12 8h.01" }],
+    ],
+    menu: [
+      ["path", { d: "M4 5h16" }],
+      ["path", { d: "M4 12h16" }],
+      ["path", { d: "M4 19h16" }],
+    ],
+    moon: [
+      [
+        "path",
+        {
+          d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+        },
+      ],
+    ],
+    play: [
+      [
+        "path",
+        {
+          d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+        },
+      ],
+    ],
+    search: [
+      ["path", { d: "m21 21-4.34-4.34" }],
+      [
+        "circle",
+        {
+          cx: "11",
+          cy: "11",
+          r: "8",
+        },
+      ],
+    ],
+    tv: [
+      ["path", { d: "m17 2-5 5-5-5" }],
+      [
+        "rect",
+        {
+          width: "20",
+          height: "15",
+          x: "2",
+          y: "7",
+          rx: "2",
+        },
+      ],
+    ],
+    x: [
+      ["path", { d: "M18 6 6 18" }],
+      ["path", { d: "m6 6 12 12" }],
+    ],
+  }
+  const LUCIDE_ICON_RULES = [
+    ["#menu-toggle svg", "menu"],
+    ["#search-toggle svg, .search-icon, .search-icon-overlay", "search"],
+    ["#theme-toggle .theme-icon", "moon"],
+    [
+      "#close-mobile-menu svg, #close-search svg, #close-trailer svg, #search-overlay .close-button svg",
+      "x",
+    ],
+    [".nav-link.dropdown-toggle svg, .dropdown-indicator", "chevron-down"],
+    [".breadcrumb svg", "arrow-left"],
+    ["#play-btn svg, #trailer-btn svg", "play"],
+    [
+      ".download-header .chevron-icon, .series-season-toggle .chevron-icon",
+      "chevron-down",
+    ],
+    [
+      ".download-item a.btn .responsive-icon, .episode-links a.btn .responsive-icon",
+      "download",
+    ],
+    ['#series-tabs .series-tab[data-tab="episodes"] svg', "clapperboard"],
+    [".content-main .info-box > div:first-child > svg", "info"],
+    [".pagination-next svg, a[rel='next'] svg", "arrow-right"],
+    [
+      ".pagination-prev svg, .pagination-previous svg, a[rel='prev'] svg",
+      "arrow-left",
+    ],
+    ["#back-to-top svg", "arrow-up"],
+  ]
+  const applyLucideIcon = (svg, name) => {
+    if (svg.dataset.userpatchLucideIcon === name) {
+      return
+    }
+    const replacement = createLucideIcon(name)
+    svg.replaceChildren(...replacement.childNodes)
+    for (const attribute of [
+      "width",
+      "height",
+      "viewBox",
+      "fill",
+      "stroke",
+      "stroke-width",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "aria-hidden",
+      "focusable",
+    ]) {
+      svg.setAttribute(attribute, replacement.getAttribute(attribute))
+    }
+    svg.dataset.userpatchLucideIcon = name
+  }
+  const normalizeLucideIcons = (root = document) => {
+    const isSeriesDetail = Boolean(
+      root.querySelector("#series-tabs") &&
+      root.querySelector("#complete-pack, #episodes")
+    )
+    for (const [selector, name] of LUCIDE_ICON_RULES) {
+      if (isSeriesDetail && selector.includes(".download-item a.btn")) {
+        continue
+      }
+      for (const svg of root.querySelectorAll(selector)) {
+        applyLucideIcon(svg, name)
+      }
+    }
+  }
+  const createLucideIcon = (name) =>
+    createLucideIcon$2(name, LUCIDE_ICON_SHAPES)
 
   // src/4khdhub/detail-tabs.js
   const captureDetailInfo = (main, titleContainer) => {
@@ -10322,7 +10769,8 @@ ${systemThemeCss(true)}
         return
       }
       const triggerRect = activeTrigger.getBoundingClientRect()
-      const tooltipRect = tooltip.getBoundingClientRect()
+      const tooltipWidth = tooltip.offsetWidth
+      const tooltipHeight = tooltip.offsetHeight
       if (
         triggerRect.bottom < 0 ||
         triggerRect.top > window.innerHeight ||
@@ -10333,9 +10781,8 @@ ${systemThemeCss(true)}
         return
       }
       const offset = 8
-      const side =
-        triggerRect.top >= tooltipRect.height + offset ? "top" : "bottom"
-      const halfWidth = tooltipRect.width / 2
+      const side = triggerRect.top >= tooltipHeight + offset ? "top" : "bottom"
+      const halfWidth = tooltipWidth / 2
       const center = triggerRect.left + triggerRect.width / 2
       const left = Math.min(
         Math.max(center, halfWidth + 4),
@@ -10343,9 +10790,14 @@ ${systemThemeCss(true)}
       )
       const top =
         side === "top"
-          ? triggerRect.top - tooltipRect.height - offset
+          ? triggerRect.top - tooltipHeight - offset
           : triggerRect.bottom + offset
       tooltip.dataset.side = side
+      const arrow = center - (left - halfWidth)
+      tooltip.style.setProperty(
+        "--userpatch-tooltip-arrow",
+        `${Math.min(Math.max(arrow, 12), tooltipWidth - 12)}px`
+      )
       tooltip.style.left = `${left}px`
       tooltip.style.top = `${Math.max(4, top)}px`
     }
@@ -10477,6 +10929,8 @@ ${systemThemeCss(true)}
     const pathname = normalizePathname(path).toLowerCase()
     return /^\/page\/[1-9]\d*$/.test(pathname) ? "/" : pathname
   }
+  const isSearchResultsPage = () =>
+    Boolean(new URLSearchParams(location.search).get("s")?.trim())
 
   // src/4khdhub/filename.js
   const filenameResizeHandlers = new Map()
@@ -12757,6 +13211,11 @@ ${systemThemeCss(true)}
       const searchToggle = document.querySelector(
         "header.sticky #search-toggle"
       )
+      if (isSearchResultsPage()) {
+        searchToggle?.setAttribute("aria-current", "page")
+      } else {
+        searchToggle?.removeAttribute("aria-current")
+      }
       if (
         searchToggle &&
         !searchToggle.parentElement.querySelector(".userpatch-settings-trigger")
@@ -12804,6 +13263,9 @@ ${systemThemeCss(true)}
         }
       }
       const getActiveItem = () => {
+        if (isSearchResultsPage()) {
+          return container.querySelector("#search-toggle")
+        }
         const directItem = navItems().find(
           (item) =>
             item instanceof HTMLAnchorElement &&
@@ -13088,9 +13550,16 @@ ${systemThemeCss(true)}
     }
     ensureMobileMenu()
     const currentPath = getNavigationPath(location.pathname)
+    const onSearchPage = isSearchResultsPage()
+    const search = navigation.querySelector('[data-action="search"]')
+    if (onSearchPage) {
+      search?.setAttribute("aria-current", "page")
+    } else {
+      search?.removeAttribute("aria-current")
+    }
     for (const link of navigation.querySelectorAll("a[href]")) {
       const targetPath = getNavigationPath(link.href)
-      if (targetPath === currentPath) {
+      if (!onSearchPage && targetPath === currentPath) {
         link.setAttribute("aria-current", "page")
       } else {
         link.removeAttribute("aria-current")

@@ -3,8 +3,12 @@ import {
   BUTTON_MAIN_CLASS,
   GUIDE_ROW_ID,
 } from "./config.js"
-import { createTelegramIcon } from "./icons.js"
-import { createLucideIcon } from "./icons.js"
+import { isDownloadPage } from "./detect.js"
+import {
+  createLucideIcon,
+  createSpinnerIcon,
+  createTelegramIcon,
+} from "./icons.js"
 import { DIALOG_ID, MIRROR_THEMES, TRIGGER_ID } from "./mirror-rows.js"
 
 export let supportsDisplayTransition
@@ -113,7 +117,10 @@ export const closeMirrorGuideDialog = () => {
   )
 }
 
-export const ensureMirrorGuide = ({ hubCdn = false } = {}) => {
+const refreshId = "userpatch-refresh-mirrors"
+const refreshActions = new WeakMap()
+
+export const ensureMirrorGuide = ({ hubCdn = false, onRefresh } = {}) => {
   if (
     !("HTMLDialogElement" in window) ||
     typeof window.HTMLDialogElement.prototype.showModal !== "function"
@@ -169,6 +176,46 @@ export const ensureMirrorGuide = ({ hubCdn = false } = {}) => {
 
   if (trigger.parentElement !== guideRow) {
     guideRow.append(trigger)
+  }
+
+  if (!hubCdn && (onRefresh || isDownloadPage)) {
+    let refresh = document.getElementById(refreshId)
+    if (!refresh) {
+      refresh = document.createElement("button")
+      refresh.id = refreshId
+      refresh.type = "button"
+      refresh.className = "userpatch-mirror-guide-trigger"
+      refresh.setAttribute("aria-label", "Refresh links")
+      refresh.title = "Refresh links"
+      refresh.append(createLucideIcon("refresh-cw"))
+      refresh.addEventListener("click", async () => {
+        const action = refreshActions.get(refresh)
+        refresh.disabled = true
+        refresh.setAttribute("aria-busy", "true")
+        refresh.setAttribute("aria-label", "Refreshing links")
+        refresh.replaceChildren(createSpinnerIcon())
+        guideRow.setAttribute("aria-busy", "true")
+        if (!action) {
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => location.reload())
+          )
+          return
+        }
+        try {
+          await action()
+        } finally {
+          refresh.disabled = false
+          refresh.removeAttribute("aria-busy")
+          refresh.setAttribute("aria-label", "Refresh links")
+          refresh.replaceChildren(createLucideIcon("refresh-cw"))
+          guideRow.removeAttribute("aria-busy")
+        }
+      })
+      guideRow.insertBefore(refresh, trigger)
+    }
+    if (onRefresh) {
+      refreshActions.set(refresh, onRefresh)
+    }
   }
 
   if (guideRow.nextElementSibling !== firstGroup) {

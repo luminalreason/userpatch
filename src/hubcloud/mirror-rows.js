@@ -308,14 +308,15 @@ export const wrapDownloadButtons = (
     }
 
     const cleanLabel =
-      variant === "cloudflare"
+      variant === "cloudflare" && button.dataset.userpatchProvider !== "HubCDN"
         ? "Cloudflare Server"
         : cleanMirrorLabel(button.textContent || "")
     button.textContent = ""
 
     const externalMirror =
-      ["10gbps", "pixeldrain", "buzz"].includes(variant) &&
-      button.dataset.userpatchDirectMirror !== "true"
+      ["HubDrive", "HubCloud"].includes(button.dataset.userpatchProvider) ||
+      (["10gbps", "pixeldrain", "buzz"].includes(variant) &&
+        button.dataset.userpatchDirectMirror !== "true")
     const mirrorIcon =
       variant === "telegram"
         ? createTelegramIcon()

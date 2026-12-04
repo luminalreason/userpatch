@@ -1,4 +1,5 @@
 export const CONFIG = Object.freeze({
+  fetchLinksKey: "userpatch-hdhub4u-fetch-links",
   themeColor: "#0a0a0a",
   pageDiscoveryTimeoutMs: 4000,
   pageLoaderTimeoutMs: 4000,

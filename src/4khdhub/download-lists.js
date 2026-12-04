@@ -1,4 +1,5 @@
 import { normalizePathname } from "../shared/dom.js"
+import { addFetchLinks } from "../shared/fetch-links.js"
 import { setupProviderTooltip as setupReleaseProviderTooltip } from "../shared/provider-tooltip.js"
 import {
   createQualityTabs,
@@ -15,7 +16,6 @@ import {
 } from "../shared/storage.js"
 import { CONFIG } from "./config.js"
 import { normalizeText } from "./dom.js"
-import { addFetchLinks } from "./fetch-links.js"
 import {
   clearReleaseFilenameMeasurements,
   pruneReleaseFilenameCleanups,

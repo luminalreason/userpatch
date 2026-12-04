@@ -5,16 +5,26 @@ import {
   isWatchOnlineButton,
   wrapDownloadButtons,
 } from "../hubcloud/mirror-rows.js"
+import { isHubCloudRecoveryUrl } from "../hubcloud/recover-url.js"
 
-const providerHosts = new Set([
-  "greenmotors.club",
-  "greenmotors.cc",
-  "hubcloud.mov",
-  "hubcloud.pw",
-  "hubdrive.blog",
-  "hubdrive.bar",
-  "gamerxyt.com",
-])
+const isRelay = (url) =>
+  /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
+
+const isArchive = (url) =>
+  /^(?:www\.)?hblinks\.[a-z]+$/.test(url.hostname) &&
+  /^\/archives\/\d+\/?$/.test(url.pathname)
+
+const isDrivePack = (url) =>
+  /^hubdrive\.[a-z]+$/.test(url.hostname) &&
+  /^\/packs\/[a-z0-9]+\/?$/i.test(url.pathname)
+
+const isHubCdn = (url) => /^(?:www\.)?hubcdn\.[a-z]+$/.test(url.hostname)
+const isHubCdnShare = (url) =>
+  isHubCdn(url) && /^\/file\/[a-z0-9_-]+\/?$/i.test(url.pathname)
+const isHubCdnWrapper = (url) =>
+  isHubCdn(url) &&
+  /^\/dl\/?$/.test(url.pathname) &&
+  url.searchParams.has("link")
 
 const httpsUrl = (value, base) => {
   try {
@@ -32,13 +42,20 @@ const httpsUrl = (value, base) => {
 
 const providerUrl = (value, base) => {
   const url = httpsUrl(value, base)
-  if (!url || !providerHosts.has(url.hostname) || isDirectFileLink(url.href)) {
+  if (!url || isDirectFileLink(url.href)) {
     return null
   }
-  if (url.hostname === "gamerxyt.com" && !isHubCloudDownloadUrl(url.href)) {
-    return null
-  }
-  return url
+  return canonicalShareUrl(url.href) ||
+    isRelay(url) ||
+    isArchive(url) ||
+    isHubCloudRecoveryUrl(url) ||
+    isHubCdnShare(url) ||
+    isHubCdnWrapper(url) ||
+    (isHubCloudDownloadUrl(url.href) &&
+      (url.hostname === "gamerxyt.com" ||
+        /^hubcloud\.([a-z]+)$/.test(url.hostname)))
+    ? url
+    : null
 }
 
 const canonicalShareUrl = (value, base) => {
@@ -55,7 +72,7 @@ const canonicalShareUrl = (value, base) => {
   }
   if (
     /^hubdrive\.[a-z]+$/.test(share.hostname) &&
-    /^\/file\/\d+\/?$/.test(share.pathname)
+    (/^\/file\/\d+\/?$/.test(share.pathname) || isDrivePack(share))
   ) {
     share.hostname = "hubdrive.bar"
     return share
@@ -64,12 +81,9 @@ const canonicalShareUrl = (value, base) => {
 }
 
 // The initial relay response carries the same static share destination that
-// Hub Helper reads. Resolve only a recognized HubCloud or HubDrive share.
+// Hub Helper reads. Accept the archive route or a recognized provider share.
 const getRelayShareUrl = ({ root, url }) => {
-  if (
-    !/^greenmotors\.(?:club|cc)$/.test(url.hostname) ||
-    !url.searchParams.has("id")
-  ) {
+  if (!isRelay(url)) {
     return null
   }
   for (const script of root.querySelectorAll("script:not([src])")) {
@@ -86,8 +100,9 @@ const getRelayShareUrl = ({ root, url }) => {
           start + ((char.charCodeAt(0) - start + 13) % 26)
         )
       })
-      const share = canonicalShareUrl(atob(JSON.parse(atob(decoded)).o))
-      if (share) {
+      const target = httpsUrl(atob(JSON.parse(atob(decoded)).o))
+      const share = target && (isArchive(target) ? target : providerUrl(target))
+      if (share && !isRelay(share)) {
         return share
       }
     } catch {
@@ -97,7 +112,61 @@ const getRelayShareUrl = ({ root, url }) => {
   return null
 }
 
-const readProviderPage = async (url, streamHandoff = false) => {
+export const getReleaseProvider = (href, label) => {
+  const url = providerUrl(href)
+  if (!url) {
+    return null
+  }
+  if (isHubCdnShare(url) || isHubCdnWrapper(url)) {
+    return "HubCDN"
+  }
+  if (isArchive(url)) {
+    return "HUBLinks"
+  }
+  if (isHubCloudRecoveryUrl(url)) {
+    return "HubCloud"
+  }
+  if (isRelay(url)) {
+    return ["HubCloud", "HubDrive"].includes(label) ? label : "Source"
+  }
+  const share = canonicalShareUrl(url.href)
+  if (!share) {
+    return null
+  }
+  return share.hostname === "hubdrive.bar" ? "HubDrive" : "HubCloud"
+}
+
+// A HubCDN share advertises a mediator URL whose r parameter contains the
+// /dl/ wrapper. Only accept a wrapped HubCDN result, never request its file.
+const getHubCdnWrapper = ({ root, url }) => {
+  if (isHubCdnWrapper(url)) {
+    return url
+  }
+  if (!isHubCdnShare(url)) {
+    return null
+  }
+  for (const script of root.querySelectorAll("script:not([src])")) {
+    const redirect = httpsUrl(
+      script.textContent.match(/\bvar\s+reurl\s*=\s*["']([^"']+)["']/)?.[1]
+    )
+    if (!redirect) {
+      continue
+    }
+    try {
+      const wrapped = isHubCdnWrapper(redirect)
+        ? redirect
+        : httpsUrl(atob(redirect.searchParams.get("r") || ""))
+      if (wrapped && isHubCdnWrapper(wrapped)) {
+        return wrapped
+      }
+    } catch {
+      // Ignore malformed or unrelated redirect values.
+    }
+  }
+  return null
+}
+
+const readProviderPage = async (url, streamHandoff = false, json = false) => {
   if (!url || typeof GM_xmlhttpRequest !== "function") {
     return null
   }
@@ -110,7 +179,7 @@ const readProviderPage = async (url, streamHandoff = false) => {
       anonymous: true,
       timeout: 6500,
       responseType: "text",
-      headers: { Accept: "text/html" },
+      headers: { Accept: json ? "application/json" : "text/html" },
       onprogress: ({ loaded }) => {
         if (loaded > maxBytes) {
           resolve(null)
@@ -124,13 +193,24 @@ const readProviderPage = async (url, streamHandoff = false) => {
         if (
           !finalUrl ||
           response.status !== 200 ||
-          !/^content-type:\s*(?:text\/html|application\/xhtml\+xml)\b/im.test(
-            response.responseHeaders || ""
-          ) ||
+          !(
+            json
+              ? /^content-type:\s*application\/json\b/im
+              : /^content-type:\s*(?:text\/html|application\/xhtml\+xml)\b/im
+          ).test(response.responseHeaders || "") ||
           typeof response.responseText !== "string" ||
           response.responseText.length > maxBytes
         ) {
           resolve(null)
+          return
+        }
+
+        if (json) {
+          try {
+            resolve(JSON.parse(response.responseText))
+          } catch {
+            resolve(null)
+          }
           return
         }
 
@@ -161,6 +241,19 @@ const readProviderPage = async (url, streamHandoff = false) => {
 }
 
 export const resolveProviderShare = async (href, provider) => {
+  if (provider === "Source" || provider === "HUBLinks") {
+    return providerUrl(href)
+  }
+  if (provider === "HubCDN") {
+    const url = providerUrl(href)
+    if (url && (isHubCdnShare(url) || isHubCdnWrapper(url))) {
+      return url
+    }
+    return null
+  }
+  if (provider === "HubCloud" && isHubCloudRecoveryUrl(providerUrl(href))) {
+    return providerUrl(href)
+  }
   const host = provider === "HubCloud" ? "hubcloud.pw" : "hubdrive.bar"
   const direct = canonicalShareUrl(href)
   if (direct?.hostname === host) {
@@ -263,6 +356,157 @@ const getMirrors = (page, requestedDownload = false) => {
   return [...mirrors.values()]
 }
 
+// HubDrive packs list separate files. Keep their labels and open each share
+// explicitly instead of mixing different episodes into the same mirror list.
+const getPackEntries = ({ root, url }) => {
+  if (!isDrivePack(url)) {
+    return []
+  }
+  const entries = []
+  for (const row of root.querySelectorAll(
+    ".pack-clean-list .pack-clean-file"
+  )) {
+    const file = httpsUrl(
+      row.querySelector("a.pack-clean-link")?.getAttribute("href"),
+      url.href
+    )
+    const title = row.querySelector(".pack-clean-title")?.textContent.trim()
+    const size = row.querySelector(".pack-clean-size")?.textContent.trim()
+    if (
+      title &&
+      file?.origin === url.origin &&
+      /^\/file\/\d+\/?$/.test(file.pathname)
+    ) {
+      entries.push({
+        url: file.href,
+        label: size ? `${title} (${size})` : title,
+        id: "",
+        variant: "default",
+        provider: "HubDrive",
+      })
+    }
+  }
+  return entries
+}
+
+const getArchiveSources = ({ root, url }) => {
+  const sources = new Map()
+  for (const link of root.querySelectorAll(
+    "main article.post .entry-content a[href]"
+  )) {
+    const href = httpsUrl(link.getAttribute("href"), url.href)?.href
+    const provider = getReleaseProvider(href)
+    if (["HubCloud", "HubDrive", "HubCDN"].includes(provider)) {
+      // Multiple links for one provider can be different releases. Leave
+      // those archives to their own per-release Show links controls.
+      if (sources.has(provider) && sources.get(provider).href !== href) {
+        return null
+      }
+      sources.set(provider, { href })
+    }
+  }
+  return sources
+}
+
+const getRecoveryEntries = async ({ root, url }) => {
+  // Use the query approved by the source page and the same read-only search
+  // request it makes. Never change the query or fetch a returned file URL.
+  const script = [...root.querySelectorAll("script:not([src])")].find((node) =>
+    node.textContent.includes("const Q_INITIAL")
+  )
+  const literal = script?.textContent.match(
+    /\bconst Q_INITIAL\s*=\s*("(?:[^"\\]|\\.)*");/
+  )?.[1]
+  if (!literal) {
+    return []
+  }
+  let query
+  try {
+    query = JSON.parse(literal)
+  } catch {
+    return []
+  }
+  if (!query) {
+    return []
+  }
+  const readPage = (page) => {
+    const request = new URL(url)
+    request.search = new URLSearchParams({
+      api: "search",
+      q: query,
+      page: String(page),
+      from_ac: url.searchParams.get("from_ac"),
+    })
+    return readProviderPage(request, false, true)
+  }
+  const first = await readPage(1)
+  if (!Array.isArray(first?.hits)) {
+    return []
+  }
+
+  // Search can return other episodes, pack files and other resolutions.
+  // A specific episode row must never inherit those broader results.
+  const exact = query.match(
+    /^(.*?)\bS(\d{1,2})[ ._-]*Episode[ ._-]*(\d{1,3})\b/i
+  )
+  const quality = query
+    .match(/\b(?:480p|720p|1080p|2160p|4k)\b/i)?.[0]
+    .toLowerCase()
+  const normalizeTitle = (value) =>
+    value
+      .toLowerCase()
+      .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+      .trim()
+  const matches = (label) => {
+    if (!exact) {
+      return true
+    }
+    const episode = label.match(
+      /^(.*?)\bS(\d{1,2})[ ._-]*E(?:p(?:isode)?)?[ ._-]*(\d{1,3})\b(?![ ._-]*[-–][ ._-]*\d)/i
+    )
+    return (
+      episode &&
+      Number(episode[2]) === Number(exact[2]) &&
+      Number(episode[3]) === Number(exact[3]) &&
+      normalizeTitle(episode[1]).endsWith(normalizeTitle(exact[1])) &&
+      (!quality || label.toLowerCase().includes(quality))
+    )
+  }
+  const toEntries = (hits) =>
+    hits.flatMap((hit) => {
+      const share = providerUrl(hit?.url)
+      const label = typeof hit?.file_name === "string" && hit.file_name.trim()
+      return label &&
+        share &&
+        canonicalShareUrl(share.href)?.hostname === "hubcloud.pw" &&
+        matches(label)
+        ? [
+            {
+              url: share.href,
+              label,
+              id: "",
+              variant: "default",
+              provider: "HubCloud",
+            },
+          ]
+        : []
+    })
+
+  const entries = toEntries(first.hits.slice(0, 20))
+  if (!exact || entries.length || !(first.per_page > 0)) {
+    return entries
+  }
+  const additional = Math.min(4, Math.ceil(first.found / first.per_page) - 1)
+  const pages = await Promise.all(
+    Array.from({ length: additional }, (_, index) => readPage(index + 2))
+  )
+  return toEntries(
+    pages.flatMap((page) =>
+      Array.isArray(page?.hits) ? page.hits.slice(0, 20) : []
+    )
+  )
+}
+
 export const fetchReleaseMirrors = async (providers) => {
   const visited = new Set()
   let requiresBrowser = false
@@ -271,7 +515,20 @@ export const fetchReleaseMirrors = async (providers) => {
       return null
     }
     visited.add(url.href)
-    const page = await readProviderPage(url)
+    let page = await readProviderPage(url)
+    const canonical = canonicalShareUrl(url.href)
+    if (
+      !page?.requiresBrowser &&
+      !page?.root &&
+      canonical &&
+      canonical.href !== url.href
+    ) {
+      if (visited.has(canonical.href)) {
+        return null
+      }
+      visited.add(canonical.href)
+      page = await readProviderPage(canonical)
+    }
     if (!page) {
       return null
     }
@@ -283,33 +540,95 @@ export const fetchReleaseMirrors = async (providers) => {
     if (share) {
       return readChain(share, remaining - 1)
     }
+    if (isArchive(page.url)) {
+      const sources = getArchiveSources(page)
+      const mirrors = sources?.size ? await resolveSources(sources) : []
+      return mirrors.length ? mirrors : null
+    }
+    if (isHubCloudRecoveryUrl(page.url)) {
+      const entries = await getRecoveryEntries(page)
+      if (entries.length === 1) {
+        return (
+          (await readChain(providerUrl(entries[0].url), remaining - 1)) ||
+          entries
+        )
+      }
+      return entries.length ? entries : null
+    }
+    const entries = getPackEntries(page)
+    if (entries.length) {
+      return entries
+    }
     const mirrors = getMirrors(page)
     if (mirrors.length) {
       return mirrors
     }
-    for (const link of page.root.querySelectorAll("a[href]")) {
+    const handoff = [...page.root.querySelectorAll("a[href]")].find((link) => {
       const candidate = providerUrl(link.getAttribute("href"), page.url.href)
-      if (
+      return (
         candidate &&
+        !visited.has(candidate.href) &&
         ((isHubCloudDownloadUrl(candidate.href) &&
           (candidate.hostname === page.url.hostname ||
             candidate.hostname === "gamerxyt.com") &&
           /generate\s+(?:direct\s+)?download\s+link/i.test(link.textContent)) ||
-          (candidate.hostname.startsWith("hubcloud.") &&
-            /hub\s*cloud/i.test(link.textContent))) &&
-        !visited.has(candidate.href)
-      ) {
-        return readChain(candidate, remaining - 1)
-      }
+          canonicalShareUrl(candidate.href)?.hostname === "hubcloud.pw")
+      )
+    })
+    if (!handoff) {
+      return null
     }
-    return null
+    return readChain(
+      providerUrl(handoff.getAttribute("href"), page.url.href),
+      remaining - 1
+    )
   }
 
-  const mirrors =
-    (await readChain(providerUrl(providers.get("HubCloud")?.href), 4)) ||
-    (await readChain(providerUrl(providers.get("HubDrive")?.href), 4)) ||
+  const readShare = async (href) =>
+    (await readChain(providerUrl(href), 4)) ||
+    readChain(canonicalShareUrl(href), 4)
+
+  const resolveCloud = async (sources) =>
+    (await readShare(
+      sources.get("Source")?.href || sources.get("HUBLinks")?.href
+    )) ||
+    (await readShare(sources.get("HubCloud")?.href)) ||
+    (await readShare(sources.get("HubDrive")?.href)) ||
     []
-  return { mirrors, requiresBrowser }
+
+  const resolveCdn = async (href) => {
+    const url = providerUrl(href)
+    if (!url) {
+      return null
+    }
+    const page = isHubCdnWrapper(url) ? { url } : await readProviderPage(url)
+    requiresBrowser ||= Boolean(page?.requiresBrowser)
+    const wrapper = page && !page.requiresBrowser && getHubCdnWrapper(page)
+    const target = wrapper && httpsUrl(wrapper.searchParams.get("link"))
+    if (!target || !isDirectFileLink(target.href)) {
+      return null
+    }
+    return {
+      url: target.href,
+      id: "",
+      label: "HubCDN Server",
+      provider: "HubCDN",
+      variant: "cloudflare",
+      playable: true,
+    }
+  }
+
+  const resolveSources = async (sources) => {
+    const [mirrors, cdn] = await Promise.all([
+      resolveCloud(sources),
+      resolveCdn(sources.get("HubCDN")?.href),
+    ])
+    if (cdn && !mirrors.some((mirror) => mirror.url === cdn.url)) {
+      mirrors.push(cdn)
+    }
+    return mirrors
+  }
+  return { mirrors: await resolveSources(providers), requiresBrowser }
 }
 
 // A share page supplies the tokenized action. Its response still has to
@@ -328,13 +647,16 @@ export const fetchHubCloudMirrors = async (href) => {
 
 export const renderFetchedMirrors = (output, mirrors, onOpen) => {
   output.replaceChildren()
-  for (const { url, label, id, playable } of mirrors) {
+  for (const { url, label, id, playable, provider } of mirrors) {
     const link = document.createElement("a")
     link.href = url
     link.target = "_blank"
     link.rel = "noopener noreferrer"
     link.dataset.noSwup = ""
     link.dataset.originalId = id
+    if (provider) {
+      link.dataset.userpatchProvider = provider
+    }
     if (playable) {
       link.dataset.userpatchDirectMirror = "true"
     }

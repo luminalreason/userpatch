@@ -1,4 +1,8 @@
 import {
+  hblinksFetchLinksKey,
+  watchHblinksFavicon,
+} from "../hblinks/branding.js"
+import {
   ensureHblinksPage,
   isHblinksArchivePage,
   isHblinksHost,
@@ -16,6 +20,7 @@ import {
   showInitialPageLoader,
   showRedesignLoader,
 } from "../shared/page-loader.js"
+import { applyFetchLinksSetting } from "../shared/redesign-settings.js"
 import { discoverSite } from "../shared/site-discovery.js"
 import { initStorage } from "../shared/storage.js"
 import { ensureStyles, initMaiaStyles, MAIA_CLASS } from "../shared/styles.js"
@@ -31,15 +36,26 @@ import {
 } from "./config.js"
 import { MAIA_CSS } from "./css.js"
 import { ensureDetailPage } from "./detail.js"
-import { ensureHeader } from "./header-nav.js"
+import { ensureHeader, prepareSearchNavigation } from "./header-nav.js"
 import { createLucideIcon } from "./icons.js"
-import { ensureLandingPage, isLandingPage } from "./landing.js"
+import {
+  ensureLandingPage,
+  isLandingPage,
+  redirectLandingPage,
+} from "./landing.js"
 import { ensureListingPage, normalizePagination } from "./listing.js"
 import { ensureMobileNavigation } from "./mobile-nav.js"
-import { ensureSearchDialog } from "./search-dialog.js"
+import { ensureSearchDialog, openSearchDialog } from "./search-dialog.js"
+import {
+  isSearchResultsPage,
+  normalizeSearchResultsPage,
+} from "./search-page.js"
 import { removeAppChrome, removeBookmarkOverlay } from "./teardown.js"
 
 showRedesignLoader(/(^|\.)(hdhub4u|hblinks)\./i)
+if (isHblinksHost()) {
+  watchHblinksFavicon()
+}
 
 const processCurrentPage = () => {
   if (isCloudflareChallenge()) {
@@ -55,10 +71,33 @@ const processCurrentPage = () => {
     return false
   }
 
+  if (isSearchResultsPage()) {
+    applySiteBranding()
+    const firstVisit = ensureSearchDialog()
+    if (prepareSearchNavigation()) {
+      ensureHeader()
+      ensureMobileNavigation()
+    }
+    if (firstVisit && !new URLSearchParams(location.search).get("q")) {
+      openSearchDialog()
+    }
+    return normalizeSearchResultsPage()
+  }
+
   if (isLandingPage()) {
+    if (redirectLandingPage()) {
+      return true
+    }
+    if (document.readyState === "loading") {
+      return false
+    }
+    applySiteBranding()
     return ensureLandingPage()
   }
 
+  applyFetchLinksSetting(
+    isHblinksHost() ? hblinksFetchLinksKey : CONFIG.fetchLinksKey
+  )
   if (isHblinksArchivePage()) {
     const pageReady = ensureHblinksPage()
     document.documentElement.classList.toggle(HBLINKS_PAGE_CLASS, pageReady)
@@ -90,6 +129,7 @@ const processCurrentPage = () => {
 
 const hasSiteSignature = () =>
   isLandingPage() ||
+  isSearchResultsPage() ||
   isHblinksArchivePage() ||
   (document.body?.classList.contains("wp-theme-9xhd") &&
     document.querySelector("main#main-content.content-wrapper"))

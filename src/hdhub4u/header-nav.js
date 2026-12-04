@@ -1,3 +1,4 @@
+import { schedulePageProcessing } from "../shared/bootstrap.js"
 import { normalizePathname } from "../shared/dom.js"
 import { bindMobileMenuButton } from "../shared/mobile-menu.js"
 import { positionSelectionIndicator } from "../shared/quality-tabs.js"
@@ -24,9 +25,54 @@ const normalizeNavItemLabel = (label) => {
 }
 
 const NAV_INDICATOR_CLASS = "userpatch-nav-indicator"
-export const collectNavigation = () => {
+let searchNavigation
+
+export const prepareSearchNavigation = () => {
+  if (
+    document.querySelector("#category-links") ||
+    Array.isArray(searchNavigation)
+  ) {
+    return true
+  }
+  if (searchNavigation === undefined) {
+    searchNavigation = null
+    // The standalone search template omits the category markup. Read the
+    // current homepage menu so categories and rotating destinations stay current.
+    void fetch("/", { signal: AbortSignal.timeout(3000) })
+      .then(async (response) => {
+        if (
+          !response.ok ||
+          URL.parse(response.url)?.origin !== location.origin
+        ) {
+          return []
+        }
+        const template = document.createElement("template")
+        template.innerHTML = await response.text()
+        return collectNavigation(template.content)
+      })
+      .then((items) => {
+        searchNavigation = items
+      })
+      .catch(() => {
+        searchNavigation = []
+      })
+      .finally(schedulePageProcessing)
+  }
+  return false
+}
+
+export const collectNavigation = (root = document) => {
+  if (
+    root === document &&
+    !root.querySelector("#category-links") &&
+    searchNavigation
+  ) {
+    return searchNavigation
+  }
+  const isNavHref = (href) =>
+    /^https?:$/.test(URL.parse(href, location.origin)?.protocol || "")
   const items = []
-  const links = document.querySelector("#category-links")
+  const links = root.querySelector("#category-links")
   if (links) {
     for (const item of links.children) {
       if (item.id === "mobile-search") {
@@ -44,7 +90,7 @@ export const collectNavigation = () => {
             normalizeText(link.textContent)
           )
           const href = link.getAttribute("href")
-          if (childLabel && href && href !== "#") {
+          if (childLabel && href && href !== "#" && isNavHref(href)) {
             children.push({ label: childLabel, href })
           }
         }
@@ -62,7 +108,7 @@ export const collectNavigation = () => {
         )
       )
       const href = trigger.getAttribute("href")
-      if (label && href && href !== "#") {
+      if (label && href && href !== "#" && isNavHref(href)) {
         if (
           label.toLowerCase() === "home" ||
           href === "/" ||
@@ -76,10 +122,10 @@ export const collectNavigation = () => {
     }
   }
 
-  const fourKButton = document.querySelector(
+  const fourKButton = root.querySelector(
     ".navbar-header-custom a.custom-button[href]"
   )
-  if (fourKButton) {
+  if (fourKButton && isNavHref(fourKButton.getAttribute("href"))) {
     const label =
       normalizeNavItemLabel(normalizeText(fourKButton.textContent)) ||
       "4K Movies"
@@ -141,14 +187,22 @@ export const positionActiveHeaderIndicator = () => {
     return
   }
   for (const item of headerNavContainer.querySelectorAll(
-    ".userpatch-brand, .userpatch-nav-link"
+    ".userpatch-brand, .userpatch-nav-link, .userpatch-search-toggle"
   )) {
     item.classList.remove("userpatch-nav-active")
   }
-  let activeItem =
-    normalizePathname(location.pathname).toLowerCase() === "/"
-      ? headerNavContainer.querySelector(".userpatch-brand")
-      : null
+  const search = headerNavContainer.querySelector(".userpatch-search-toggle")
+  const onSearchPage = location.pathname === CONFIG.searchPagePath
+  let activeItem = null
+  if (onSearchPage) {
+    search?.setAttribute("aria-current", "page")
+    activeItem = search
+  } else {
+    search?.removeAttribute("aria-current")
+    if (normalizePathname(location.pathname) === "/") {
+      activeItem = headerNavContainer.querySelector(".userpatch-brand")
+    }
+  }
   if (!activeItem) {
     for (const link of headerNavContainer.querySelectorAll(
       "a.userpatch-nav-link[href]"

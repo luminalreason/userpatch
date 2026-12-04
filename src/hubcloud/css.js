@@ -14,9 +14,11 @@ import {
   GUIDE_ROW_ID,
   HEADER_ID,
 } from "./config.js"
+import { RECOVERY_CSS } from "./recover-page.js"
 
 export const REDESIGN_CSS = `
 ${BUTTON_GROUP_CSS}
+${RECOVERY_CSS}
 :root {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -926,13 +928,11 @@ a.btn svg,
   display: inline-block !important;
 }
 
-a.btn.btn-danger,
-a.btn.btn-primary,
-a.btn.btn-secondary,
-a.btn.btn-info,
-a.btn.btn-warning,
-a.btn.btn-dark,
-a.btn.btn-success {
+/* Strip source gradients on generic links without overriding the primary
+   action on templates that retain their original Bootstrap button classes. */
+a.btn:where(:not(#download, #button1, .${DIRECT_DOWNLOAD_BUTTON_CLASS})):is(
+  .btn-danger, .btn-primary, .btn-secondary, .btn-info, .btn-warning, .btn-dark, .btn-success
+) {
   background-image: none !important;
 }
 
@@ -1267,6 +1267,7 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
   display: flex !important;
   justify-content: flex-end !important;
   align-items: center !important;
+  gap: 0;
   width: 100% !important;
   margin: 0.5rem 0 !important;
   padding: 0 !important;
@@ -1277,8 +1278,8 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 2rem !important;
-  height: 2rem !important;
+  width: 2.75rem !important;
+  height: 2.75rem !important;
   min-height: unset !important;
   padding: 0 !important;
   background: transparent !important;
@@ -1294,6 +1295,21 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
     color 120ms ease,
     background-color 120ms ease,
     transform 100ms var(--ease-out) !important;
+}
+
+#${GUIDE_ROW_ID}[aria-busy="true"] ~ .${BUTTON_GROUP_CLASS} {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userpatch-mirror-guide-trigger .userpatch-spinner {
+    animation: none !important;
+  }
+}
+
+.userpatch-mirror-guide-trigger:disabled {
+  opacity: 0.6;
+  cursor: wait !important;
 }
 
 .userpatch-mirror-guide-trigger::before {

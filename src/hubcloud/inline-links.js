@@ -3,9 +3,10 @@ import {
   renderFetchedMirrors,
   resolvePlayableMirror,
 } from "../shared/fetch-mirrors.js"
-import { DIRECT_DOWNLOAD_BUTTON_CLASS } from "./config.js"
+import { DIRECT_DOWNLOAD_BUTTON_CLASS, GUIDE_ROW_ID } from "./config.js"
 import { isHubCloudDownloadUrl } from "./detect.js"
 import { createLucideIcon, createSpinnerIcon } from "./icons.js"
+import { ensureMirrorGuide } from "./mirror-guide.js"
 
 export const enableInlineLinks = () => {
   if (typeof GM_xmlhttpRequest !== "function") {
@@ -35,7 +36,7 @@ export const enableInlineLinks = () => {
     const renderState = () => {
       link.replaceChildren(
         busy ? createSpinnerIcon() : createLucideIcon("sparkles"),
-        "Show links"
+        busy ? "Working…" : "Show links"
       )
       if (busy) {
         link.setAttribute("aria-busy", "true")
@@ -47,39 +48,55 @@ export const enableInlineLinks = () => {
     }
     renderState()
 
-    link.addEventListener(
-      "click",
-      async (event) => {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        if (busy || link.hidden) {
+    const loadMirrors = async () => {
+      if (busy) {
+        return
+      }
+      busy = true
+      renderState()
+      status.textContent = ""
+      try {
+        const { mirrors, requiresBrowser } = await fetchHubCloudMirrors(
+          link.href
+        )
+        const resolved = await Promise.all(mirrors.map(resolvePlayableMirror))
+        if (!results.isConnected) {
           return
         }
-        busy = true
+        const staged = document.createElement("div")
+        if (resolved.length && renderFetchedMirrors(staged, resolved)) {
+          // Remove stale mirror buttons only after the new ones are ready.
+          for (const child of output.querySelectorAll(
+            `:scope > :not(#${GUIDE_ROW_ID})`
+          )) {
+            child.remove()
+          }
+          output.append(...staged.childNodes)
+          const restoreFocus = document.activeElement === link
+          link.hidden = true
+          ensureMirrorGuide({ onRefresh: loadMirrors })
+          if (restoreFocus) {
+            output.querySelector("a[href]")?.focus({ preventScroll: true })
+          }
+        } else {
+          status.textContent = requiresBrowser
+            ? "Provider verification is required."
+            : "No mirrors found. Try again."
+        }
+      } catch {
+        status.textContent = "Could not load mirrors. Try again."
+      } finally {
+        busy = false
         renderState()
-        status.textContent = ""
-        try {
-          const { mirrors, requiresBrowser } = await fetchHubCloudMirrors(
-            link.href
-          )
-          const resolved = await Promise.all(mirrors.map(resolvePlayableMirror))
-          if (!results.isConnected) {
-            return
-          }
-          if (resolved.length && renderFetchedMirrors(output, resolved)) {
-            const restoreFocus = document.activeElement === link
-            link.hidden = true
-            if (restoreFocus) {
-              output.querySelector("a[href]")?.focus({ preventScroll: true })
-            }
-          } else {
-            status.textContent = requiresBrowser
-              ? "Provider verification is required."
-              : "No mirrors found. Try again."
-          }
-        } finally {
-          busy = false
-          renderState()
+      }
+    }
+    link.addEventListener(
+      "click",
+      (event) => {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (!link.hidden) {
+          void loadMirrors()
         }
       },
       true

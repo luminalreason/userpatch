@@ -54,6 +54,53 @@ html.userpatch-maia.userpatch-hblinks-page #masthead #header-middle {
   display: none !important;
 }
 
+html.userpatch-maia.userpatch-hblinks-page #masthead .site-branding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+html.userpatch-maia.userpatch-hblinks-page #masthead .userpatch-settings-trigger {
+  display: inline-grid !important;
+  place-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--maia-foreground);
+  box-shadow: none;
+  cursor: pointer;
+}
+html.userpatch-maia.userpatch-hblinks-page #masthead .userpatch-settings-trigger:hover {
+  background: var(--maia-accent);
+}
+html.userpatch-maia.userpatch-hblinks-page #masthead .userpatch-settings-trigger svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* WordPress custom CSS gives every div negative side margins. Bound our
+   controls to their archive row or dialog before flex and grid size them. */
+html.userpatch-maia.userpatch-hblinks-page :is(
+  .userpatch-fetch-group,
+  .userpatch-fetch-results,
+  .userpatch-fetch-output,
+  .userpatch-fetch-output .userpatch-btn-group,
+  .userpatch-settings-dialog div
+) {
+  margin-inline: 0;
+}
+html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-option-row > .userpatch-fetch-results {
+  grid-column: 1 / -1;
+}
+html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-actions:has(.userpatch-fetch-group) {
+  flex-wrap: wrap;
+}
+
 html.userpatch-maia.userpatch-hblinks-page #masthead .site-branding,
 html.userpatch-maia.userpatch-hblinks-page #masthead .site-branding a {
   margin: 0;
@@ -210,6 +257,14 @@ html.userpatch-maia.userpatch-hblinks-page .userpatch-hblinks-actions {
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
+}
+
+html.userpatch-maia.userpatch-hblinks-page[data-userpatch-fetch-links] a.userpatch-hblinks-action.userpatch-fetch-original {
+  display: none;
+}
+
+html.userpatch-maia.userpatch-hblinks-page .userpatch-settings-dialog :is(h2, .userpatch-settings-row, .userpatch-settings-description) {
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif !important;
 }
 
 /* Flat icon actions like the 4KHDHub release rows: no pill chrome, the

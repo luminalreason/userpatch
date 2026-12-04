@@ -60,6 +60,11 @@ for (const artifact of artifacts) {
 // Keep each standalone IIFE intact, including its private shared-module state.
 // Metadata-derived guards preserve the separate scripts' execution scopes.
 const familyHeader = readFileSync("src/hubfamily/header.js", "utf8").trimEnd()
+// The standalone helper is also the source of the family's headless flows.
+const helper = readFileSync("scripts/hub-helper.user.js", "utf8").replace(
+  /^[\s\S]*?\/\/ ==\/UserScript==\s*/,
+  ""
+)
 const familyParts = sites.map(({ id, artifact }) => {
   const header = readFileSync(`src/${id}/header.js`, "utf8")
   const matches = [...header.matchAll(/^\/\/ @match\s+(\S+)/gm)].map(
@@ -80,7 +85,7 @@ const familyParts = sites.map(({ id, artifact }) => {
 const familyArtifact = "scripts/hubfamily-redesign.user.js"
 writeFileSync(
   familyArtifact,
-  `${familyHeader}\n\n// Generated from src/ — do not edit by hand.\n${loadingPrelude}${familyParts.join("\n")}\n`
+  `${familyHeader}\n\n// Generated from src/ — do not edit by hand.\n${helper}\n;${loadingPrelude}${familyParts.join("\n")}\n`
 )
 execSync(`pnpm exec oxfmt ${familyArtifact}`, { stdio: "inherit" })
 console.log(`built ${familyArtifact}`)

@@ -1,5 +1,6 @@
 import { IMDB_PRIMARY_LOGO_DATA_URI } from "../shared/badges.js"
 import { createDetailInfoList } from "../shared/detail-info.js"
+import { createModeTab } from "../shared/mode-tabs.js"
 import { setupProviderTooltip } from "../shared/provider-tooltip.js"
 import {
   createQualityTabs,
@@ -230,9 +231,20 @@ export const extractDetail = () => {
       const isEpisodeRow =
         Boolean(episodeMatch) || (episodeHint && node.matches("h3, h4"))
       if (isEpisodeRow) {
+        // Season cross-links can appear as headings after the final episode.
+        // Only external destinations belong to an episode's download options.
+        const episodeLinks = anchors.filter((anchor) => {
+          const url = URL.parse(anchor.href)
+          return (
+            url &&
+            /^https?:$/.test(url.protocol) &&
+            url.origin !== location.origin &&
+            !/(?:^|\.)hdhub4u\.[a-z]+$/i.test(url.hostname)
+          )
+        })
         if (
           !episodeMatch &&
-          (!anchors.length || !/drive|instant|watch|download/i.test(text))
+          (!episodeLinks.length || !/drive|instant|watch|download/i.test(text))
         ) {
           continue
         }
@@ -252,7 +264,7 @@ export const extractDetail = () => {
         }
         // Numbered headings ("EPiSODE 2") carry no links of their own; they
         // only decide which episode the quality rows below attach to.
-        if (!anchors.length) {
+        if (!episodeLinks.length) {
           continue
         }
         const qualityToken =
@@ -263,7 +275,7 @@ export const extractDetail = () => {
           group = { quality: qualityToken, size, links: [] }
           current.groups.push(group)
         }
-        for (const anchor of anchors) {
+        for (const anchor of episodeLinks) {
           group.links.push(classifyEpisodeLink(anchor))
         }
         continue
@@ -440,7 +452,9 @@ export const buildDetailPage = (data) => {
   })
 
   const applyQualityFilter = () => {
-    const items = Array.from(list.querySelectorAll(".userpatch-release-item"))
+    const items = Array.from(
+      list.querySelectorAll(":scope > .userpatch-release-item")
+    )
     const available = new Set(
       items
         .map((item) => item.dataset.userpatchQuality)
@@ -513,14 +527,9 @@ export const buildDetailPage = (data) => {
   tabs.append(tabIndicator)
   const tabButtons = new Map()
   for (const [tab, label, iconName] of tabDefs) {
-    const button = document.createElement("button")
-    button.type = "button"
-    button.className = "userpatch-mode-tab"
+    const button = createModeTab(label, createLucideIcon(iconName))
     button.dataset.tab = tab
     button.setAttribute("aria-pressed", tab === activeTab ? "true" : "false")
-    const text = document.createElement("span")
-    text.textContent = label
-    button.append(text, createLucideIcon(iconName))
     tabs.append(button)
     tabButtons.set(tab, button)
   }
@@ -736,12 +745,15 @@ export const buildDetailPage = (data) => {
     if (event.target.closest(".userpatch-provider-link")) {
       return
     }
-    const item = event.target.closest("a.userpatch-release-item")
+    const source = event.target.closest(
+      "a:is(.userpatch-release-item, .userpatch-release-source)"
+    )
+    const item = source?.closest(".userpatch-release-item")
     if (!item) {
       return
     }
     markReleaseOpened(item.querySelector(".userpatch-release-row"), item)
-    saveOpenedRelease(item.dataset.userpatchFilename, item.href)
+    saveOpenedRelease(item.dataset.userpatchFilename, source.href)
   }
   root.addEventListener("click", onReleaseClick, true)
   setDetailTooltipCleanup(setupProviderTooltip(root))

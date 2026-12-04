@@ -4,7 +4,7 @@ import { createSettingsButton } from "../shared/redesign-settings.js"
 import { ensureStyles } from "../shared/styles.js"
 import { applySiteBranding } from "./branding.js"
 import { CONFIG, NAV_INDICATOR_CLASS } from "./config.js"
-import { getNavigationPath } from "./dom.js"
+import { getNavigationPath, isSearchResultsPage } from "./dom.js"
 import { normalizeLucideIcons } from "./icons.js"
 
 export const NAV_CONTAINER_SELECTOR = "header.sticky > .header > .container"
@@ -230,6 +230,11 @@ export const setupHeaderNavigation = () => {
     applySiteBranding()
     setupHeaderSearch()
     const searchToggle = document.querySelector("header.sticky #search-toggle")
+    if (isSearchResultsPage()) {
+      searchToggle?.setAttribute("aria-current", "page")
+    } else {
+      searchToggle?.removeAttribute("aria-current")
+    }
     if (
       searchToggle &&
       !searchToggle.parentElement.querySelector(".userpatch-settings-trigger")
@@ -284,6 +289,9 @@ export const setupHeaderNavigation = () => {
       }
     }
     const getActiveItem = () => {
+      if (isSearchResultsPage()) {
+        return container.querySelector("#search-toggle")
+      }
       const directItem = navItems().find(
         (item) =>
           item instanceof HTMLAnchorElement &&

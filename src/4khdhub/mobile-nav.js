@@ -5,7 +5,7 @@ import {
 import { createSettingsButton } from "../shared/redesign-settings.js"
 import { HEADER_WORDMARK_DATA_URI, SITE_ICON_DATA_URI } from "./branding.js"
 import { CONFIG } from "./config.js"
-import { getNavigationPath, normalizeText } from "./dom.js"
+import { getNavigationPath, isSearchResultsPage, normalizeText } from "./dom.js"
 import { openHeaderSearch } from "./header-nav.js"
 import { createLucideIcon } from "./icons.js"
 
@@ -184,9 +184,16 @@ export const setupMobileNavigation = () => {
   ensureMobileMenu()
 
   const currentPath = getNavigationPath(location.pathname)
+  const onSearchPage = isSearchResultsPage()
+  const search = navigation.querySelector('[data-action="search"]')
+  if (onSearchPage) {
+    search?.setAttribute("aria-current", "page")
+  } else {
+    search?.removeAttribute("aria-current")
+  }
   for (const link of navigation.querySelectorAll("a[href]")) {
     const targetPath = getNavigationPath(link.href)
-    if (targetPath === currentPath) {
+    if (!onSearchPage && targetPath === currentPath) {
       link.setAttribute("aria-current", "page")
     } else {
       link.removeAttribute("aria-current")

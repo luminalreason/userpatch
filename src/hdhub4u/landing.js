@@ -14,6 +14,36 @@ export const isLandingPage = () =>
     document.querySelector("#stx")
   ) || Boolean(document.getElementById("userpatch-landing"))
 
+let landingRedirected = false
+
+export const redirectLandingPage = () => {
+  if (landingRedirected) {
+    return true
+  }
+  // The source click handler opens its resolved host in a new tab. Its
+  // built-in same-origin fallback already redirects to the current full site.
+  if (
+    location.pathname !== "/" ||
+    new URLSearchParams(location.search).has("re")
+  ) {
+    return false
+  }
+  for (const script of document.querySelectorAll("script:not([src])")) {
+    const source = script.textContent
+    const route = source.match(/\b_pg\s*=\s*["'](\/\?re=hdhub&t=\d+)["']/)?.[1]
+    if (
+      route &&
+      source.includes('querySelectorAll("a.new-tab")') &&
+      /(?:\?|:)\s*_pg\b/.test(source)
+    ) {
+      landingRedirected = true
+      location.replace(route)
+      return true
+    }
+  }
+  return false
+}
+
 export const ensureLandingPage = () => {
   document.documentElement.classList.add("userpatch-landing-page")
   if (!document.getElementById("userpatch-landing")) {

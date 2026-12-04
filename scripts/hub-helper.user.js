@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hub Helper
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.3.3
+// @version      0.3.4
 // @description  Skips "please wait" gate pages, updates outdated HubCloud/HubDrive links, and returns reloaded HubCloud download pages to their original share link. Never clicks buttons, never starts downloads. Toggle it in Violentmonkey.
 // @author       luminalreason
 // @match        *://*/*
@@ -35,7 +35,11 @@
 
   /** A URL that starts a download the moment it is opened. Never opened by this script. */
   const isDirectFileLink = (url) => {
-    const host = hostnameOf(url)
+    const parsed = URL.parse(url)
+    if (!parsed) {
+      return false
+    }
+    const host = parsed.hostname
     if (
       /(^|\.)r2\.dev$/.test(host) ||
       /(^|\.)cloudflarestorage\.com$/.test(host) ||
@@ -43,8 +47,9 @@
     ) {
       return true
     }
-    return /\.(mkv|mp4|avi|mov|webm|ts|m2ts|zip|rar|7z|iso|mp3|flac)(\?|#|$)/i.test(
-      url
+    // HubCDN's wrapper can include a filename in its query and still be a page.
+    return /\.(mkv|mp4|avi|mov|webm|ts|m2ts|zip|rar|7z|iso|mp3|flac)$/i.test(
+      parsed.pathname
     )
   }
 
@@ -175,8 +180,13 @@
   const isHubShareUrl = () => !!canonicalHostFor(new URL(location.href))
 
   const isChallengePage = () =>
-    /^(Just a moment|Attention Required)/i.test(document.title) ||
-    !!document.querySelector("#challenge-form, #challenge-running")
+    location.pathname.startsWith("/cdn-cgi/challenge-platform/") ||
+    /^(Just a moment|Attention Required|Checking your browser)/i.test(
+      document.title
+    ) ||
+    !!document.querySelector(
+      "#challenge-form, #challenge-running, #cf-challenge-running, .cf-turnstile"
+    )
 
   const isHubCloudSharePage = () => {
     const id = location.pathname.match(/^\/drive\/([a-z0-9]{15})\/?$/i)?.[1]
@@ -224,7 +234,11 @@
   // A share is a destination even before its controls finish loading. Stale
   // mediator storage must not send it back into the gate chain.
   const isGateDestination = () =>
-    isChallengePage() || isDirectFileLink(location.href) || isHubShareUrl()
+    isChallengePage() ||
+    isDirectFileLink(location.href) ||
+    isHubShareUrl() ||
+    (/^(?:www\.)?hubcdn\.[a-z]+$/i.test(location.hostname) &&
+      /^\/dl\/?$/.test(location.pathname))
 
   const restoreDownloadShare = () => {
     // Restored blog URLs have lost the endpoint and may have lost tab storage.
@@ -557,6 +571,14 @@
   // Rewriting them here would override the working domain on interaction.
   if (!isHubShareUrl()) {
     watchLinkIntent()
+  }
+
+  // Redesign can tidy the share controls while the document is still parsing.
+  if (downloadPageUrl) {
+    document.addEventListener(
+      "userpatch-before-hubcloud-cleanup",
+      preserveDownloadShare
+    )
   }
 
   if (document.readyState === "loading") {

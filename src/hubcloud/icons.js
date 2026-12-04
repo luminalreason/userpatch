@@ -9,6 +9,7 @@ export const LUCIDE_ICON_SHAPES = Object.freeze({
     ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" }],
     ["path", { d: "M8 16H3v5" }],
   ]),
+  "chevron-down": Object.freeze([["path", { d: "m6 9 6 6 6-6" }]]),
   copy: Object.freeze([
     ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2" }],
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" }],

@@ -62,6 +62,10 @@ export const ensureSearchDialog = () => {
   input.setAttribute("spellcheck", "false")
   input.setAttribute("enterkeyhint", "search")
   input.maxLength = 200
+  if (location.pathname === CONFIG.searchPagePath) {
+    input.value = new URLSearchParams(location.search).get("q") || ""
+    input.addEventListener("focus", () => input.select())
+  }
 
   const submit = document.createElement("button")
   submit.type = "submit"

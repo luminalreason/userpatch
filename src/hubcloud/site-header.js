@@ -1,5 +1,6 @@
 import { getGeneratedPage } from "../shared/generated-page.js"
 import { HUBCDN_LOGO_DATA_URI } from "../shared/provider-logos.js"
+import { FONT_STYLESHEET_URL } from "../shared/styles.js"
 import { ensureSystemTheme } from "../shared/system-theme.js"
 import {
   COLOR_SCHEME_META_ID,
@@ -12,6 +13,7 @@ import {
 import { REDESIGN_CSS } from "./css.js"
 import { isCloudflareChallenge } from "./detect.js"
 import { HUBCLOUD_LOGO_DATA_URI } from "./icons.js"
+import { isRecoveryPage } from "./recover-page.js"
 
 export const ensureThemeMetadata = () => {
   const theme = ensureSystemTheme()
@@ -37,7 +39,8 @@ export const ensureThemeMetadata = () => {
 export const ensureFavicon = () => {
   try {
     const logoUri =
-      getGeneratedPage() === "HubCDN"
+      getGeneratedPage() === "HubCDN" ||
+      /^(?:www\.)?hubcdn\.[a-z]+$/i.test(location.hostname)
         ? HUBCDN_LOGO_DATA_URI
         : HUBCLOUD_LOGO_DATA_URI
     const head = document.head || document.documentElement
@@ -49,7 +52,11 @@ export const ensureFavicon = () => {
     )
     let hasValidIcon = false
     for (const el of existingIcons) {
-      if (el.getAttribute("href") === logoUri) {
+      if (
+        el.getAttribute("href") === logoUri &&
+        el.rel === "icon" &&
+        !hasValidIcon
+      ) {
         hasValidIcon = true
       } else {
         el.remove()
@@ -61,12 +68,6 @@ export const ensureFavicon = () => {
       link.type = "image/svg+xml"
       link.href = logoUri
       head.append(link)
-
-      const shortcut = document.createElement("link")
-      shortcut.rel = "shortcut icon"
-      shortcut.type = "image/png"
-      shortcut.href = logoUri
-      head.append(shortcut)
     }
   } catch {}
 }
@@ -86,7 +87,9 @@ export const ensureStyles = () => {
       const googleFont = document.createElement("link")
       googleFont.id = GOOGLE_FONT_STYLE_ID
       googleFont.rel = "stylesheet"
-      googleFont.href = CONFIG.googleFontUrl
+      googleFont.href = isRecoveryPage()
+        ? FONT_STYLESHEET_URL
+        : CONFIG.googleFontUrl
       styleTarget.append(googleFont)
     }
 

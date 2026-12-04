@@ -4,6 +4,8 @@ import {
   POSTER_BADGE_LABELS,
   USERPATCH_BADGE_DATA,
 } from "../shared/badges.js"
+import { addFetchLinks } from "../shared/fetch-links.js"
+import { getReleaseProvider } from "../shared/fetch-mirrors.js"
 import {
   RELEASE_QUALITY_PATTERNS,
   getReleaseQuality,
@@ -104,11 +106,17 @@ export const buildPosterBadges = (badges) => {
 }
 
 export const buildReleaseRow = (row, openedReleases) => {
-  const item = document.createElement("a")
+  const fetchable =
+    !row.external &&
+    !row.isWatch &&
+    typeof GM_xmlhttpRequest === "function" &&
+    getReleaseProvider(row.href, row.provider?.name)
+  const item = document.createElement(fetchable ? "div" : "a")
   item.className = "userpatch-release-item"
-  item.href = row.href
-  item.target = "_blank"
-  item.rel = "noopener noreferrer nofollow"
+  const source = fetchable ? document.createElement("a") : item
+  source.href = row.href
+  source.target = "_blank"
+  source.rel = "noopener noreferrer nofollow"
   item.dataset.userpatchFilename = row.title
   item.dataset.userpatchQuality = row.external
     ? "unknown"
@@ -169,8 +177,21 @@ export const buildReleaseRow = (row, openedReleases) => {
     action.append(createLucideIcon(actionIcon))
   }
 
-  rowLayout.append(copy, action)
+  rowLayout.append(copy)
   item.append(rowLayout)
+  if (!fetchable) {
+    rowLayout.append(action)
+    return item
+  }
+
+  source.className = "userpatch-release-source"
+  source.setAttribute("aria-label", `Open ${fetchable}: ${row.title}`)
+  source.append(action)
+  const actions = document.createElement("div")
+  actions.className = "userpatch-release-actions"
+  actions.append(source)
+  rowLayout.append(actions)
+  addFetchLinks(rowLayout, actions)
   return item
 }
 
@@ -215,6 +236,7 @@ export const buildEpisodeRow = (episode, group, openedReleases) => {
 
   const actions = document.createElement("div")
   actions.className = "userpatch-release-actions"
+  let watchActions
   for (const link of group.links) {
     const anchor = document.createElement("a")
     anchor.className = "userpatch-provider-link"
@@ -237,10 +259,24 @@ export const buildEpisodeRow = (episode, group, openedReleases) => {
     if (isReleaseOpened(link.href, null, openedReleases)) {
       markReleaseOpened(null, anchor)
     }
-    actions.append(anchor)
+    if (link.kind === "watch") {
+      if (!watchActions) {
+        watchActions = document.createElement("span")
+        watchActions.className = "userpatch-episode-watch"
+        actions.append(watchActions)
+      }
+      watchActions.append(anchor)
+    } else {
+      actions.append(anchor)
+    }
   }
 
   rowLayout.append(copy, actions)
+  // Compact episode indexes point to another archive without identifying a
+  // release source. A branded provider or quality-specific row can resolve here.
+  if (group.quality || group.links.some(({ provider }) => provider)) {
+    addFetchLinks(rowLayout, actions)
+  }
   item.append(rowLayout)
   return item
 }

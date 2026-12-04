@@ -2,6 +2,7 @@ import { normalizeText } from "../hdhub4u/dom.js"
 import { setDetailTooltipCleanup } from "../hdhub4u/download-rows.js"
 import { HUB_PROVIDERS, getHubProvider } from "../hdhub4u/provider-marks.js"
 import { createTelegramIcon } from "../hubcloud/icons.js"
+import { addFetchLinks } from "../shared/fetch-links.js"
 import {
   GDFLIX_LOGO_DATA_URI,
   GOFILE_LOGO_DATA_URI,
@@ -142,8 +143,25 @@ export const ensureHblinksPage = () => {
   options.className = "userpatch-hblinks-options"
   content.append(options)
 
-  for (const row of rows) {
-    const anchors = Array.from(row.querySelectorAll(":scope > a[href]"))
+  const anchorRows = rows.map((row) => [
+    ...row.querySelectorAll(":scope > a[href]"),
+  ])
+  const standaloneProviders = anchorRows.map(([anchor]) =>
+    getArchiveProvider(anchor.href)
+  )
+  // Pack posts use one image-only paragraph per provider for the same file.
+  // Quality and episode posts carry labels and keep their individual rows.
+  const combined =
+    rows.every(
+      (row, i) =>
+        row.matches("p") &&
+        !normalizeText(row.textContent) &&
+        anchorRows[i].length === 1 &&
+        HUB_PROVIDERS.includes(standaloneProviders[i])
+    ) && new Set(standaloneProviders).size === rows.length
+
+  for (const [index, row] of rows.entries()) {
+    const anchors = combined ? anchorRows.flat() : anchorRows[index]
     const firstAnchor = anchors[0]
     let leadingText = ""
     for (const child of row.childNodes) {
@@ -161,7 +179,7 @@ export const ensureHblinksPage = () => {
     const optionTitle = document.createElement("span")
     optionTitle.className = "userpatch-hblinks-option-title"
     optionTitle.textContent =
-      heading ||
+      (combined ? "Servers" : heading) ||
       getArchiveProvider(firstAnchor.href)?.name ||
       normalizeText(firstAnchor.textContent) ||
       "Open link"
@@ -170,8 +188,8 @@ export const ensureHblinksPage = () => {
     actions.className = "userpatch-hblinks-actions"
     const providerOrder = (anchor) => {
       const provider = getArchiveProvider(anchor.href)
-      const index = HUB_PROVIDERS.indexOf(provider)
-      return index < 0 ? HUB_PROVIDERS.length : index
+      const rank = HUB_PROVIDERS.indexOf(provider)
+      return rank < 0 ? HUB_PROVIDERS.length : rank
     }
     anchors.sort((a, b) => providerOrder(a) - providerOrder(b))
     for (const anchor of anchors) {
@@ -202,9 +220,18 @@ export const ensureHblinksPage = () => {
       actions.append(anchor)
     }
 
-    row.classList.add("userpatch-hblinks-option-row")
-    row.replaceChildren(optionTitle, actions)
-    options.append(row)
+    const option = document.createElement("div")
+    option.className = "userpatch-hblinks-option-row"
+    option.append(optionTitle, actions)
+    addFetchLinks(option, actions)
+    options.append(option)
+    if (combined) {
+      for (const original of rows) {
+        original.remove()
+      }
+      break
+    }
+    row.remove()
   }
 
   // Only remove emptied wrappers from the image-link layout.

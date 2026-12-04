@@ -39,7 +39,10 @@ export const setupProviderTooltip = (root) => {
     }
 
     const triggerRect = activeTrigger.getBoundingClientRect()
-    const tooltipRect = tooltip.getBoundingClientRect()
+    // The opening animation scales the bubble; collision checks need its
+    // final dimensions so the open tooltip keeps its viewport inset.
+    const tooltipWidth = tooltip.offsetWidth
+    const tooltipHeight = tooltip.offsetHeight
     if (
       triggerRect.bottom < 0 ||
       triggerRect.top > window.innerHeight ||
@@ -51,9 +54,8 @@ export const setupProviderTooltip = (root) => {
     }
 
     const offset = 8
-    const side =
-      triggerRect.top >= tooltipRect.height + offset ? "top" : "bottom"
-    const halfWidth = tooltipRect.width / 2
+    const side = triggerRect.top >= tooltipHeight + offset ? "top" : "bottom"
+    const halfWidth = tooltipWidth / 2
     const center = triggerRect.left + triggerRect.width / 2
     const left = Math.min(
       Math.max(center, halfWidth + 4),
@@ -61,10 +63,16 @@ export const setupProviderTooltip = (root) => {
     )
     const top =
       side === "top"
-        ? triggerRect.top - tooltipRect.height - offset
+        ? triggerRect.top - tooltipHeight - offset
         : triggerRect.bottom + offset
 
     tooltip.dataset.side = side
+    // Keep the pointer aimed at the trigger after shifting the bubble.
+    const arrow = center - (left - halfWidth)
+    tooltip.style.setProperty(
+      "--userpatch-tooltip-arrow",
+      `${Math.min(Math.max(arrow, 12), tooltipWidth - 12)}px`
+    )
     tooltip.style.left = `${left}px`
     tooltip.style.top = `${Math.max(4, top)}px`
   }

@@ -19,6 +19,7 @@ import { normalizeLucideIcons } from "./icons.js"
 import { enableInlineLinks } from "./inline-links.js"
 import { wrapDownloadButtons } from "./mirror-rows.js"
 import { isHubCloudPackPage, normalizePackPage } from "./pack-page.js"
+import { isRecoveryPage, normalizeRecoveryPage } from "./recover-page.js"
 import { ensureHeader, ensureStyles } from "./site-header.js"
 
 const processPage = () => {
@@ -26,6 +27,9 @@ const processPage = () => {
     return
   }
   ensureHeader()
+  if (isRecoveryPage()) {
+    return normalizeRecoveryPage()
+  }
   const generatedProvider = getGeneratedPage()
   if (generatedProvider) {
     return normalizeGeneratedPage()
@@ -33,6 +37,11 @@ const processPage = () => {
   if (isHubCloudPackPage()) {
     normalizePackPage()
     return true
+  }
+  // The helper needs the original share field and server links before the
+  // redesign replaces the file card.
+  if (document.querySelector("input#ilink[readonly]")) {
+    document.dispatchEvent(new Event("userpatch-before-hubcloud-cleanup"))
   }
   normalizeFileDetails()
   enableInlineLinks()
@@ -67,7 +76,7 @@ const processMutations = () => {
     return
   }
   if (!active) {
-    if (!hasHubCloudDomSignatures()) {
+    if (!isRecoveryPage() && !hasHubCloudDomSignatures()) {
       return
     }
     showInitialPageLoader(() => document.documentElement)
@@ -93,7 +102,7 @@ const observePage = () => {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["href", "onclick", "class", "id"],
+    attributeFilter: ["href", "rel", "onclick", "class", "id"],
   })
   // Unrelated pages only need a bounded window to recognize late markup.
   if (!active) {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HubCloud Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.5.0
+// @version      0.6.0
 // @description  A system-themed interface with clearer download choices, link sharing, copy controls, and a guide to compare download mirrors.
 // @author       luminalreason
 // @match        *://*/*
@@ -194,7 +194,7 @@
     )
 
   // src/hubcloud/config.js
-  const CONFIG = Object.freeze({
+  const CONFIG$1 = Object.freeze({
     themeColor: "#121212",
     brandName: "HubCloud",
     filenameLineHeight: 1.45,
@@ -203,10 +203,10 @@
     googleFontUrl:
       "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
   })
-  const STYLE_ID = "userpatch-hubcloud-redesign-style"
+  const STYLE_ID$1 = "userpatch-hubcloud-redesign-style"
   const GOOGLE_FONT_STYLE_ID = "userpatch-hubcloud-google-font"
-  const COLOR_SCHEME_META_ID = "userpatch-hubcloud-color-scheme"
-  const THEME_COLOR_META_ID = "userpatch-hubcloud-theme-color"
+  const COLOR_SCHEME_META_ID$1 = "userpatch-hubcloud-color-scheme"
+  const THEME_COLOR_META_ID$1 = "userpatch-hubcloud-theme-color"
   const HEADER_ID = "userpatch-hubcloud-header"
   const GUIDE_ROW_ID = "userpatch-guide-row"
   const BUTTON_GROUP_CLASS = "userpatch-btn-group"
@@ -216,7 +216,7 @@
 
   // src/shared/icons.js
   const LUCIDE_ICON_TEMPLATES = new Map()
-  const createLucideIcon$1 = (name, shapes, decorate) => {
+  const createLucideIcon$2 = (name, shapes, decorate) => {
     const cached = LUCIDE_ICON_TEMPLATES.get(name)
     if (cached) {
       return cached.cloneNode(true)
@@ -327,13 +327,14 @@
   )
 
   // src/hubcloud/icons.js
-  const LUCIDE_ICON_SHAPES = Object.freeze({
+  const LUCIDE_ICON_SHAPES$1 = Object.freeze({
     "refresh-cw": Object.freeze([
       ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" }],
       ["path", { d: "M21 3v5h-5" }],
       ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" }],
       ["path", { d: "M8 16H3v5" }],
     ]),
+    "chevron-down": Object.freeze([["path", { d: "m6 9 6 6 6-6" }]]),
     copy: Object.freeze([
       [
         "rect",
@@ -496,7 +497,7 @@
     ]),
   })
   const createSpinnerIcon = () => {
-    const spinner = createLucideIcon("loader-2")
+    const spinner = createLucideIcon$1("loader-2")
     spinner.classList.add("userpatch-spinner")
     return spinner
   }
@@ -558,26 +559,135 @@
     for (const icon of root.querySelectorAll(
       "i.fa-file-download, i.fa-download"
     )) {
-      icon.replaceWith(createLucideIcon("download"))
+      icon.replaceWith(createLucideIcon$1("download"))
     }
     for (const icon of root.querySelectorAll("i.fa-copy, i.fa-clone")) {
-      icon.replaceWith(createLucideIcon("copy"))
+      icon.replaceWith(createLucideIcon$1("copy"))
     }
     for (const icon of root.querySelectorAll("i.fa-video")) {
-      icon.replaceWith(createLucideIcon("file-video"))
+      icon.replaceWith(createLucideIcon$1("file-video"))
     }
     for (const icon of root.querySelectorAll("i.fa-android")) {
-      icon.replaceWith(createLucideIcon("smartphone"))
+      icon.replaceWith(createLucideIcon$1("smartphone"))
     }
     for (const icon of root.querySelectorAll("i.fa-telegram")) {
       icon.replaceWith(createTelegramIcon())
     }
   }
-  const createLucideIcon = (name) =>
-    createLucideIcon$1(name, LUCIDE_ICON_SHAPES, (svg, iconName) => {
+  const createLucideIcon$1 = (name) =>
+    createLucideIcon$2(name, LUCIDE_ICON_SHAPES$1, (svg, iconName) => {
       svg.setAttribute("class", `lucide lucide-${iconName} preview-icon`)
       svg.dataset.userpatchLucideIcon = iconName
     })
+
+  // src/hubcloud/action-buttons.js
+  const normalizeActionButtons = (root = document) => {
+    const loading = root.querySelector(".loading")
+    if (loading) {
+      loading.remove()
+    }
+    const vd = root.querySelector(".vd")
+    if (vd) {
+      vd.classList.remove("d-none")
+      vd.style.setProperty("display", "flex", "important")
+    }
+    for (const copyBtn of root.querySelectorAll(
+      `#button1 .${COPY_BUTTON_CLASS}, #download .${COPY_BUTTON_CLASS}, .userpatch-btn-group > #button1 ~ .${COPY_BUTTON_CLASS}, .userpatch-btn-group > #download ~ .${COPY_BUTTON_CLASS}`
+    )) {
+      copyBtn.remove()
+    }
+    for (const group of root.querySelectorAll(
+      `.${BUTTON_GROUP_CLASS}:has(#button1), .${BUTTON_GROUP_CLASS}:has(#download)`
+    )) {
+      const actionBtn = group.querySelector("#button1, #download")
+      if (actionBtn) {
+        group.before(actionBtn)
+      }
+      group.remove()
+    }
+    const actionBtns = root.querySelectorAll(
+      `#download, a#download, button#download, #button1, a#button1, button#button1, .${DIRECT_DOWNLOAD_BUTTON_CLASS}`
+    )
+    for (const btn of actionBtns) {
+      if (
+        btn.dataset.userpatchInlineLinks ||
+        btn.dataset.userpatchLoading === "true"
+      ) {
+        continue
+      }
+      if (!btn.querySelector('[data-userpatch-lucide-icon="sparkles"]')) {
+        const oldIcons = btn.querySelectorAll("i, svg")
+        for (const icon of oldIcons) {
+          icon.remove()
+        }
+        btn.prepend(createLucideIcon$1("sparkles"))
+      }
+      btn.dataset.slot = "button"
+      for (const node of btn.childNodes) {
+        if (
+          node.nodeType === Node.TEXT_NODE &&
+          /generate\s+(direct\s+)?download\s+link/i.test(node.textContent || "")
+        ) {
+          node.textContent = "Show links"
+        } else if (
+          node.nodeType === Node.ELEMENT_NODE &&
+          node.tagName !== "svg" &&
+          /generate\s+(direct\s+)?download\s+link/i.test(node.textContent || "")
+        ) {
+          node.textContent = "Show links"
+        }
+      }
+      if (!btn.dataset.userpatchLoadingBound) {
+        btn.dataset.userpatchLoadingBound = "true"
+        btn.addEventListener("click", () => {
+          btn.dataset.userpatchLoading = "true"
+          btn.setAttribute("aria-busy", "true")
+          btn.setAttribute("aria-disabled", "true")
+          const oldIcon = btn.querySelector("[data-userpatch-lucide-icon]")
+          const spinner = createSpinnerIcon()
+          if (oldIcon) {
+            oldIcon.replaceWith(spinner)
+          } else {
+            btn.prepend(spinner)
+          }
+        })
+      }
+    }
+  }
+  const isCopyLinkControl = (button) => {
+    const label = (button?.textContent || "").trim().toLowerCase()
+    const handler = button?.getAttribute("onclick") || ""
+    return (
+      /\bcopy(?:\s+share)?\s+link\b/.test(label) ||
+      /copy_link\s*\(/i.test(handler)
+    )
+  }
+  const getGeneratedDirectDownloadButton = (root) => {
+    for (const link of root.querySelectorAll("a[href]")) {
+      if (link.classList.contains("userpatch-direct-download-btn")) {
+        return link
+      }
+      const label = (link.textContent || "").replaceAll(/\s+/g, " ").trim()
+      if (!/generate\s+(direct\s+)?download\s+link/i.test(label)) {
+        continue
+      }
+      if (isHubCloudDownloadUrl(link.href)) {
+        return link
+      }
+    }
+    return null
+  }
+  const moveDownloadAction = (button, container) => {
+    const oldVd = button.closest(".vd")
+    const oldCenter = button.closest("center")
+    container.append(button)
+    if (oldCenter && oldCenter !== container && !oldCenter.textContent.trim()) {
+      oldCenter.remove()
+    }
+    if (oldVd && oldVd !== container && !oldVd.textContent.trim()) {
+      oldVd.remove()
+    }
+  }
 
   // src/hubcloud/clipboard.js
   const copyToClipboard = async (text) => {
@@ -615,7 +725,7 @@
   ) => {
     const render = (copied) => {
       const currentLabel = copied ? copiedLabel : label
-      button.replaceChildren(createLucideIcon(copied ? "check" : icon))
+      button.replaceChildren(createLucideIcon$1(copied ? "check" : icon))
       const currentText = copied ? copiedText : text
       if (currentText) {
         const span = document.createElement("span")
@@ -636,6 +746,411 @@
         render(false)
         copyFeedbackTimers.delete(button)
       }, 1500)
+    )
+  }
+
+  // src/hubcloud/share.js
+  const createShareButton = (id = "userpatch-share-btn") => {
+    const shareBtn = document.createElement("button")
+    shareBtn.id = id
+    shareBtn.type = "button"
+    shareBtn.className = "userpatch-share-btn"
+    shareBtn.dataset.slot = "button"
+    shareBtn.dataset.variant = "ghost"
+    shareBtn.dataset.size = "sm"
+    shareBtn.setAttribute("aria-label", "Share link")
+    shareBtn.setAttribute("title", "Share link")
+    const icon = createLucideIcon$1("share-2")
+    const text = document.createElement("span")
+    text.textContent = "Share Link"
+    shareBtn.append(icon, text)
+    shareBtn.addEventListener("click", async (event) => {
+      event.preventDefault()
+      const input = document.getElementById("ilink")
+      const inputUrl =
+        shareBtn.id === "userpatch-pack-share-btn" ? "" : input?.value?.trim()
+      const shareUrl =
+        shareBtn.dataset.userpatchShareUrl || inputUrl || location.href
+      if (navigator.share) {
+        try {
+          await navigator.share({ url: shareUrl })
+          return
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            return
+          }
+        }
+      }
+      const copied = await copyToClipboard(shareUrl)
+      if (copied) {
+        showCopiedFeedback(shareBtn, {
+          label: "Share link",
+          copiedLabel: "Share link copied",
+          icon: "share-2",
+          text: "Share Link",
+          copiedText: "Share Link Copied",
+        })
+      }
+    })
+    return shareBtn
+  }
+
+  // src/hubcloud/file-details.js
+  const FILENAME_DELIMITER_PATTERN = /([._/-]+)/
+  const createFilenameFragment = (name = "") => {
+    const fragment = document.createDocumentFragment()
+    const parts = name.split(FILENAME_DELIMITER_PATTERN)
+    for (const part of parts) {
+      if (!part) {
+        continue
+      }
+      fragment.append(document.createTextNode(part))
+      if (/^[._/-]+$/.test(part)) {
+        fragment.append(document.createElement("wbr"))
+      }
+    }
+    return fragment
+  }
+  const applyFilenameBreaks = (element) => {
+    if (!element || element.dataset.userpatchWbr === "true") {
+      return
+    }
+    const name = element.textContent.trim()
+    if (!name) {
+      return
+    }
+    element.dataset.userpatchWbr = "true"
+    element.replaceChildren(createFilenameFragment(name))
+  }
+  const normalizeFileDetails = (root = document) => {
+    const card = root.querySelector("#section2 .card, .main > .card")
+    if (!card || card.dataset.userpatchNormalized === "true") {
+      const fileInfo = root.querySelector(".userpatch-file-info")
+      if (fileInfo) {
+        applyFilenameBreaks(fileInfo.querySelector(".userpatch-file-title"))
+      }
+      const generatedDownloadBtn = getGeneratedDirectDownloadButton(root)
+      if (
+        fileInfo &&
+        generatedDownloadBtn &&
+        !fileInfo.contains(generatedDownloadBtn)
+      ) {
+        generatedDownloadBtn.classList.add(DIRECT_DOWNLOAD_BUTTON_CLASS)
+        normalizeActionButtons(root)
+        moveDownloadAction(generatedDownloadBtn, fileInfo)
+      }
+      return
+    }
+    const header = card.querySelector(".card-header")
+    const filename = header?.textContent?.trim()
+    if (!filename) {
+      return
+    }
+    let fileSize = ""
+    let shareDate = ""
+    for (const item of card.querySelectorAll(".list-group-item")) {
+      const text = item.textContent.toLowerCase()
+      if (text.includes("size")) {
+        fileSize =
+          item.querySelector("i")?.textContent?.trim() ||
+          item.textContent.replace(/file\s*size/i, "").trim()
+      } else if (text.includes("date")) {
+        shareDate =
+          item.querySelector("i")?.textContent?.trim() ||
+          item.textContent.replace(/share\s*date/i, "").trim()
+      }
+    }
+    const container = document.createElement("div")
+    container.className = "userpatch-file-info"
+    container.dataset.userpatchNormalized = "true"
+    const titleEl = document.createElement("div")
+    titleEl.className = "userpatch-file-title"
+    titleEl.textContent = filename
+    applyFilenameBreaks(titleEl)
+    const metaContainer = document.createElement("div")
+    metaContainer.className = "userpatch-file-meta"
+    if (fileSize) {
+      const sizeItem = document.createElement("div")
+      sizeItem.className = "userpatch-meta-item"
+      const sizeValue = document.createElement("span")
+      sizeValue.id = "size"
+      sizeValue.textContent = fileSize
+      sizeItem.append(createLucideIcon$1("hard-drive"), sizeValue)
+      metaContainer.append(sizeItem)
+    }
+    if (shareDate) {
+      const dateItem = document.createElement("div")
+      dateItem.className = "userpatch-meta-item"
+      const dateValue = document.createElement("span")
+      dateValue.textContent = shareDate
+      dateItem.append(createLucideIcon$1("rss"), dateValue)
+      metaContainer.append(dateItem)
+    }
+    const shareBtn = createShareButton()
+    shareBtn.classList.add("userpatch-meta-item")
+    shareBtn.dataset.userpatchShareUrl =
+      root.querySelector("#ilink")?.value?.trim() || ""
+    metaContainer.append(shareBtn)
+    container.append(titleEl, metaContainer)
+    const generatedDownloadBtn = getGeneratedDirectDownloadButton(root)
+    const fallbackButton1 = Array.from(root.querySelectorAll("#button1")).find(
+      (button) =>
+        !button.closest(".nav-tabs, .tab-content") && !isCopyLinkControl(button)
+    )
+    const downloadBtn =
+      card.querySelector("#download") ||
+      card.parentElement?.querySelector("#download") ||
+      root.querySelector("#download") ||
+      generatedDownloadBtn ||
+      fallbackButton1
+    if (downloadBtn) {
+      if (downloadBtn === generatedDownloadBtn) {
+        downloadBtn.classList.add(DIRECT_DOWNLOAD_BUTTON_CLASS)
+      }
+      normalizeActionButtons(document)
+      moveDownloadAction(downloadBtn, container)
+    }
+    card.replaceWith(container)
+  }
+
+  // src/hubcloud/pack-page.js
+  const isHubCloudPackPage = (root = document) => {
+    const header = root.querySelector(".pack-header")
+    return Boolean(
+      header?.querySelector(".pack-name, #packName") &&
+      header.querySelector(".pack-meta #totalSize") &&
+      root.querySelector(".file-list, #fileList")
+    )
+  }
+  const normalizePackPage = (root = document) => {
+    const packHeader = root.querySelector(".pack-header")
+    const packMeta = packHeader?.querySelector(".pack-meta")
+    const packNameEl = packHeader?.querySelector(".pack-name, #packName")
+    const totalSizeEl = root.querySelector("#totalSize")
+    const fileList = root.querySelector(".file-list, #fileList")
+    if (packHeader) {
+      delete packHeader.dataset.slot
+    }
+    for (const divider of root.querySelectorAll("hr.userpatch-pack-divider")) {
+      divider.remove()
+    }
+    applyFilenameBreaks(packNameEl)
+    if (packMeta) {
+      for (const item of packMeta.querySelectorAll(".pack-meta-item")) {
+        if (item.querySelector("#fileCount")) {
+          item.style.setProperty("display", "none", "important")
+        }
+      }
+      if (totalSizeEl) {
+        const sizeItem = totalSizeEl.closest(".pack-meta-item")
+        if (sizeItem) {
+          const oldSvg = sizeItem.querySelector(
+            "svg:not([data-userpatch-lucide-icon])"
+          )
+          if (oldSvg) {
+            oldSvg.replaceWith(createLucideIcon$1("hard-drive"))
+          }
+        }
+      }
+      let shareBtn = packMeta.querySelector("#userpatch-pack-share-btn")
+      if (!shareBtn) {
+        shareBtn = createShareButton("userpatch-pack-share-btn")
+        shareBtn.dataset.userpatchShareUrl = ""
+        packMeta.append(shareBtn)
+      }
+    }
+    if (fileList) {
+      delete fileList.dataset.slot
+      const items = fileList.querySelectorAll(
+        ".file-item:not([data-userpatch-normalized='true'])"
+      )
+      for (const item of items) {
+        delete item.dataset.slot
+        const fileTitleCode = item.querySelector(".file-title code")
+        const fileTitleEl = item.querySelector(".file-title")
+        const targetTitle = fileTitleCode || fileTitleEl
+        applyFilenameBreaks(targetTitle)
+        const iconContainer = item.querySelector(".file-icon")
+        if (iconContainer) {
+          iconContainer.remove()
+        }
+        let videoUrl = item.dataset.userpatchVideoUrl
+        if (!videoUrl) {
+          const originalLink = item.querySelector("a.file-link, a")
+          const onclickAttr = item.getAttribute("onclick") || ""
+          const match = onclickAttr.match(/window\.open\('([^']+)'/i)
+          if (match && match[1]) {
+            videoUrl = match[1]
+          } else if (originalLink?.href) {
+            videoUrl = originalLink.href
+          }
+          if (videoUrl) {
+            item.dataset.userpatchVideoUrl = videoUrl
+          }
+        }
+        if (videoUrl) {
+          try {
+            const parsedUrl = new URL(videoUrl, location.href)
+            videoUrl = /^https?:$/.test(parsedUrl.protocol)
+              ? parsedUrl.href
+              : ""
+          } catch {
+            videoUrl = ""
+          }
+        }
+        if (videoUrl) {
+          item.dataset.userpatchVideoUrl = videoUrl
+        } else {
+          delete item.dataset.userpatchVideoUrl
+        }
+        const oldFileLink = item.querySelector("a.file-link")
+        if (oldFileLink) {
+          oldFileLink.style.setProperty("display", "none", "important")
+        }
+        const filename = item.querySelector(".file-title")?.textContent.trim()
+        const openLabel = filename ? `Open ${filename}` : "Open video link"
+        const copyLabel = filename
+          ? `Copy link for ${filename}`
+          : "Copy video link"
+        const copiedLabel = filename
+          ? `Link copied for ${filename}`
+          : "Video link copied"
+        let openLink = item.querySelector(".userpatch-pack-open-link")
+        if (videoUrl) {
+          if (!openLink) {
+            openLink = document.createElement("a")
+            openLink.className = "userpatch-pack-open-link"
+            openLink.target = "_blank"
+            openLink.rel = "noopener noreferrer"
+            const accessibleName = document.createElement("span")
+            accessibleName.className = "userpatch-sr-only"
+            openLink.append(accessibleName)
+            item.append(openLink)
+          }
+          let accessibleName = openLink.querySelector(".userpatch-sr-only")
+          if (!accessibleName) {
+            accessibleName = document.createElement("span")
+            accessibleName.className = "userpatch-sr-only"
+            openLink.append(accessibleName)
+          }
+          openLink.href = videoUrl
+          openLink.target = "_blank"
+          openLink.rel = "noopener noreferrer"
+          openLink.setAttribute("aria-label", openLabel)
+          accessibleName.textContent = openLabel
+          item.removeAttribute("onclick")
+        } else {
+          openLink?.remove()
+        }
+        let copyBtn = item.querySelector(".userpatch-pack-copy-btn")
+        if (!copyBtn) {
+          copyBtn = document.createElement("button")
+          copyBtn.type = "button"
+          copyBtn.className = "userpatch-pack-copy-btn"
+          copyBtn.setAttribute("aria-label", copyLabel)
+          copyBtn.setAttribute("title", copyLabel)
+          copyBtn.append(createLucideIcon$1("copy"))
+          copyBtn.addEventListener("click", async (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            const url = item.dataset.userpatchVideoUrl
+            if (!url) {
+              return
+            }
+            const success = await copyToClipboard(url)
+            if (success) {
+              showCopiedFeedback(copyBtn, {
+                label: copyBtn.dataset.userpatchCopyLabel,
+                copiedLabel: copyBtn.dataset.userpatchCopiedLabel,
+              })
+            }
+          })
+          item.append(copyBtn)
+        }
+        copyBtn.dataset.userpatchCopyLabel = copyLabel
+        copyBtn.dataset.userpatchCopiedLabel = copiedLabel
+        if (!copyBtn.classList.contains("userpatch-copied")) {
+          copyBtn.setAttribute("aria-label", copyLabel)
+          copyBtn.setAttribute("title", copyLabel)
+        }
+        if (videoUrl) {
+          item.dataset.userpatchNormalized = "true"
+        }
+      }
+    }
+  }
+
+  // src/hubcloud/detect.js
+  const isCloudflareChallenge$1 = () => {
+    try {
+      return (
+        location.pathname.startsWith("/cdn-cgi/challenge-platform/") ||
+        /^(Just a moment|Attention Required|Checking your browser)/i.test(
+          document.title || ""
+        ) ||
+        Boolean(
+          document.querySelector(
+            "#challenge-form, #challenge-running, #cf-challenge-running"
+          )
+        )
+      )
+    } catch {
+      return true
+    }
+  }
+  const isDirectFileLink = (url) => {
+    try {
+      const parsed = new URL(url)
+      const host = parsed.hostname.toLowerCase()
+      if (
+        /(^|\.)r2\.dev$/.test(host) ||
+        /(^|\.)cloudflarestorage\.com$/.test(host)
+      ) {
+        return true
+      }
+      return /\.(mkv|mp4|avi|mov|webm|ts|m2ts|zip|rar|7z|iso|mp3|flac)(\?|#|$)/i.test(
+        parsed.pathname
+      )
+    } catch {
+      return false
+    }
+  }
+  const isHubCloudDownloadUrl = (value) => {
+    try {
+      const url = new URL(value, location.href)
+      return (
+        /^https?:$/.test(url.protocol) &&
+        url.pathname === "/hubcloud.php" &&
+        /^(hubcloud|hubvid)$/.test(url.searchParams.get("host")) &&
+        /^[a-z0-9_]+$/i.test(url.searchParams.get("id") || "") &&
+        Boolean(url.searchParams.get("token")?.trim())
+      )
+    } catch {
+      return false
+    }
+  }
+  const isDownloadPage = (() => {
+    try {
+      const url = new URL(
+        performance.getEntriesByType("navigation")[0]?.name || location.href
+      )
+      return url.origin === location.origin && isHubCloudDownloadUrl(url.href)
+    } catch {
+      return false
+    }
+  })()
+  const hasHubCloudDomSignatures = (root = document) => {
+    if (getGeneratedPage() || isHubCloudPackPage(root)) {
+      return true
+    }
+    const card = root.querySelector("#section2 .card, .main > .card")
+    const hasFileDetails = Boolean(
+      card?.querySelector(".card-header") &&
+      card.querySelector(".list-group-item")
+    )
+    return Boolean(
+      hasFileDetails &&
+      (isDownloadPage || getGeneratedDirectDownloadButton(root))
     )
   }
 
@@ -1076,17 +1591,19 @@
         icon.remove()
       }
       const cleanLabel =
-        variant === "cloudflare"
+        variant === "cloudflare" &&
+        button.dataset.userpatchProvider !== "HubCDN"
           ? "Cloudflare Server"
           : cleanMirrorLabel(button.textContent || "")
       button.textContent = ""
       const externalMirror =
-        ["10gbps", "pixeldrain", "buzz"].includes(variant) &&
-        button.dataset.userpatchDirectMirror !== "true"
+        ["HubDrive", "HubCloud"].includes(button.dataset.userpatchProvider) ||
+        (["10gbps", "pixeldrain", "buzz"].includes(variant) &&
+          button.dataset.userpatchDirectMirror !== "true")
       const mirrorIcon =
         variant === "telegram"
           ? createTelegramIcon()
-          : createLucideIcon(
+          : createLucideIcon$1(
               externalMirror ? "external-link" : "arrow-down-to-line"
             )
       const labelSpan = document.createElement("span")
@@ -1128,7 +1645,7 @@
       copyBtn.className = COPY_BUTTON_CLASS
       copyBtn.setAttribute("aria-label", "Copy download link")
       copyBtn.setAttribute("title", "Copy download link")
-      copyBtn.append(createLucideIcon("copy"))
+      copyBtn.append(createLucideIcon$1("copy"))
       copyBtn.addEventListener("click", async (event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -1272,7 +1789,9 @@
       finishClose
     )
   }
-  const ensureMirrorGuide = ({ hubCdn = false } = {}) => {
+  const refreshId = "userpatch-refresh-mirrors"
+  const refreshActions = new WeakMap()
+  const ensureMirrorGuide = ({ hubCdn = false, onRefresh } = {}) => {
     if (
       !("HTMLDialogElement" in window) ||
       typeof window.HTMLDialogElement.prototype.showModal !== "function"
@@ -1313,7 +1832,7 @@
       trigger.setAttribute("aria-controls", DIALOG_ID)
       trigger.setAttribute("aria-label", "Server and mirror guide")
       trigger.setAttribute("title", "Server and mirror guide")
-      const infoIcon = createLucideIcon("info")
+      const infoIcon = createLucideIcon$1("info")
       trigger.append(infoIcon)
       trigger.addEventListener("click", (event) => {
         event.preventDefault()
@@ -1322,6 +1841,45 @@
     }
     if (trigger.parentElement !== guideRow) {
       guideRow.append(trigger)
+    }
+    if (!hubCdn && (onRefresh || isDownloadPage)) {
+      let refresh = document.getElementById(refreshId)
+      if (!refresh) {
+        refresh = document.createElement("button")
+        refresh.id = refreshId
+        refresh.type = "button"
+        refresh.className = "userpatch-mirror-guide-trigger"
+        refresh.setAttribute("aria-label", "Refresh links")
+        refresh.title = "Refresh links"
+        refresh.append(createLucideIcon$1("refresh-cw"))
+        refresh.addEventListener("click", async () => {
+          const action = refreshActions.get(refresh)
+          refresh.disabled = true
+          refresh.setAttribute("aria-busy", "true")
+          refresh.setAttribute("aria-label", "Refreshing links")
+          refresh.replaceChildren(createSpinnerIcon())
+          guideRow.setAttribute("aria-busy", "true")
+          if (!action) {
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => location.reload())
+            )
+            return
+          }
+          try {
+            await action()
+          } finally {
+            refresh.disabled = false
+            refresh.removeAttribute("aria-busy")
+            refresh.setAttribute("aria-label", "Refresh links")
+            refresh.replaceChildren(createLucideIcon$1("refresh-cw"))
+            guideRow.removeAttribute("aria-busy")
+          }
+        })
+        guideRow.insertBefore(refresh, trigger)
+      }
+      if (onRefresh) {
+        refreshActions.set(refresh, onRefresh)
+      }
     }
     if (guideRow.nextElementSibling !== firstGroup) {
       firstGroup.before(guideRow)
@@ -1352,7 +1910,7 @@
       closeBtn.type = "button"
       closeBtn.className = "userpatch-dialog-close-btn"
       closeBtn.setAttribute("aria-label", "Close dialog")
-      closeBtn.append(createLucideIcon("x"))
+      closeBtn.append(createLucideIcon$1("x"))
       closeBtn.addEventListener("click", closeMirrorGuideDialog)
       header.append(title, desc, closeBtn)
       const body = document.createElement("ul")
@@ -1395,7 +1953,7 @@
         const badgeIcon =
           item.icon === "telegram"
             ? createTelegramIcon()
-            : createLucideIcon(item.icon)
+            : createLucideIcon$1(item.icon)
         const badgeText = document.createElement("span")
         badgeText.textContent = item.badge
         badge.append(badgeIcon, badgeText)
@@ -1833,520 +2391,6 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
   }
 
-  // src/hubcloud/share.js
-  const createShareButton = (id = "userpatch-share-btn") => {
-    const shareBtn = document.createElement("button")
-    shareBtn.id = id
-    shareBtn.type = "button"
-    shareBtn.className = "userpatch-share-btn"
-    shareBtn.dataset.slot = "button"
-    shareBtn.dataset.variant = "ghost"
-    shareBtn.dataset.size = "sm"
-    shareBtn.setAttribute("aria-label", "Share link")
-    shareBtn.setAttribute("title", "Share link")
-    const icon = createLucideIcon("share-2")
-    const text = document.createElement("span")
-    text.textContent = "Share Link"
-    shareBtn.append(icon, text)
-    shareBtn.addEventListener("click", async (event) => {
-      event.preventDefault()
-      const input = document.getElementById("ilink")
-      const inputUrl =
-        shareBtn.id === "userpatch-pack-share-btn" ? "" : input?.value?.trim()
-      const shareUrl =
-        shareBtn.dataset.userpatchShareUrl || inputUrl || location.href
-      if (navigator.share) {
-        try {
-          await navigator.share({ url: shareUrl })
-          return
-        } catch (err) {
-          if (err && err.name === "AbortError") {
-            return
-          }
-        }
-      }
-      const copied = await copyToClipboard(shareUrl)
-      if (copied) {
-        showCopiedFeedback(shareBtn, {
-          label: "Share link",
-          copiedLabel: "Share link copied",
-          icon: "share-2",
-          text: "Share Link",
-          copiedText: "Share Link Copied",
-        })
-      }
-    })
-    return shareBtn
-  }
-
-  // src/hubcloud/file-details.js
-  const FILENAME_DELIMITER_PATTERN = /([._/-]+)/
-  const createFilenameFragment = (name = "") => {
-    const fragment = document.createDocumentFragment()
-    const parts = name.split(FILENAME_DELIMITER_PATTERN)
-    for (const part of parts) {
-      if (!part) {
-        continue
-      }
-      fragment.append(document.createTextNode(part))
-      if (/^[._/-]+$/.test(part)) {
-        fragment.append(document.createElement("wbr"))
-      }
-    }
-    return fragment
-  }
-  const applyFilenameBreaks = (element) => {
-    if (!element || element.dataset.userpatchWbr === "true") {
-      return
-    }
-    const name = element.textContent.trim()
-    if (!name) {
-      return
-    }
-    element.dataset.userpatchWbr = "true"
-    element.replaceChildren(createFilenameFragment(name))
-  }
-  const normalizeFileDetails = (root = document) => {
-    const card = root.querySelector("#section2 .card, .main > .card")
-    if (!card || card.dataset.userpatchNormalized === "true") {
-      const fileInfo = root.querySelector(".userpatch-file-info")
-      if (fileInfo) {
-        applyFilenameBreaks(fileInfo.querySelector(".userpatch-file-title"))
-      }
-      const generatedDownloadBtn = getGeneratedDirectDownloadButton(root)
-      if (
-        fileInfo &&
-        generatedDownloadBtn &&
-        !fileInfo.contains(generatedDownloadBtn)
-      ) {
-        generatedDownloadBtn.classList.add(DIRECT_DOWNLOAD_BUTTON_CLASS)
-        normalizeActionButtons(root)
-        moveDownloadAction(generatedDownloadBtn, fileInfo)
-      }
-      return
-    }
-    const header = card.querySelector(".card-header")
-    const filename = header?.textContent?.trim()
-    if (!filename) {
-      return
-    }
-    let fileSize = ""
-    let shareDate = ""
-    for (const item of card.querySelectorAll(".list-group-item")) {
-      const text = item.textContent.toLowerCase()
-      if (text.includes("size")) {
-        fileSize =
-          item.querySelector("i")?.textContent?.trim() ||
-          item.textContent.replace(/file\s*size/i, "").trim()
-      } else if (text.includes("date")) {
-        shareDate =
-          item.querySelector("i")?.textContent?.trim() ||
-          item.textContent.replace(/share\s*date/i, "").trim()
-      }
-    }
-    const container = document.createElement("div")
-    container.className = "userpatch-file-info"
-    container.dataset.userpatchNormalized = "true"
-    const titleEl = document.createElement("div")
-    titleEl.className = "userpatch-file-title"
-    titleEl.textContent = filename
-    applyFilenameBreaks(titleEl)
-    const metaContainer = document.createElement("div")
-    metaContainer.className = "userpatch-file-meta"
-    if (fileSize) {
-      const sizeItem = document.createElement("div")
-      sizeItem.className = "userpatch-meta-item"
-      const sizeValue = document.createElement("span")
-      sizeValue.id = "size"
-      sizeValue.textContent = fileSize
-      sizeItem.append(createLucideIcon("hard-drive"), sizeValue)
-      metaContainer.append(sizeItem)
-    }
-    if (shareDate) {
-      const dateItem = document.createElement("div")
-      dateItem.className = "userpatch-meta-item"
-      const dateValue = document.createElement("span")
-      dateValue.textContent = shareDate
-      dateItem.append(createLucideIcon("rss"), dateValue)
-      metaContainer.append(dateItem)
-    }
-    const shareBtn = createShareButton()
-    shareBtn.classList.add("userpatch-meta-item")
-    shareBtn.dataset.userpatchShareUrl =
-      root.querySelector("#ilink")?.value?.trim() || ""
-    metaContainer.append(shareBtn)
-    container.append(titleEl, metaContainer)
-    const generatedDownloadBtn = getGeneratedDirectDownloadButton(root)
-    const fallbackButton1 = Array.from(root.querySelectorAll("#button1")).find(
-      (button) =>
-        !button.closest(".nav-tabs, .tab-content") && !isCopyLinkControl(button)
-    )
-    const downloadBtn =
-      card.querySelector("#download") ||
-      card.parentElement?.querySelector("#download") ||
-      root.querySelector("#download") ||
-      generatedDownloadBtn ||
-      fallbackButton1
-    if (downloadBtn) {
-      if (downloadBtn === generatedDownloadBtn) {
-        downloadBtn.classList.add(DIRECT_DOWNLOAD_BUTTON_CLASS)
-      }
-      normalizeActionButtons(document)
-      moveDownloadAction(downloadBtn, container)
-    }
-    card.replaceWith(container)
-  }
-
-  // src/hubcloud/pack-page.js
-  const isHubCloudPackPage = (root = document) => {
-    const header = root.querySelector(".pack-header")
-    return Boolean(
-      header?.querySelector(".pack-name, #packName") &&
-      header.querySelector(".pack-meta #totalSize") &&
-      root.querySelector(".file-list, #fileList")
-    )
-  }
-  const normalizePackPage = (root = document) => {
-    const packHeader = root.querySelector(".pack-header")
-    const packMeta = packHeader?.querySelector(".pack-meta")
-    const packNameEl = packHeader?.querySelector(".pack-name, #packName")
-    const totalSizeEl = root.querySelector("#totalSize")
-    const fileList = root.querySelector(".file-list, #fileList")
-    if (packHeader) {
-      delete packHeader.dataset.slot
-    }
-    for (const divider of root.querySelectorAll("hr.userpatch-pack-divider")) {
-      divider.remove()
-    }
-    applyFilenameBreaks(packNameEl)
-    if (packMeta) {
-      for (const item of packMeta.querySelectorAll(".pack-meta-item")) {
-        if (item.querySelector("#fileCount")) {
-          item.style.setProperty("display", "none", "important")
-        }
-      }
-      if (totalSizeEl) {
-        const sizeItem = totalSizeEl.closest(".pack-meta-item")
-        if (sizeItem) {
-          const oldSvg = sizeItem.querySelector(
-            "svg:not([data-userpatch-lucide-icon])"
-          )
-          if (oldSvg) {
-            oldSvg.replaceWith(createLucideIcon("hard-drive"))
-          }
-        }
-      }
-      let shareBtn = packMeta.querySelector("#userpatch-pack-share-btn")
-      if (!shareBtn) {
-        shareBtn = createShareButton("userpatch-pack-share-btn")
-        shareBtn.dataset.userpatchShareUrl = ""
-        packMeta.append(shareBtn)
-      }
-    }
-    if (fileList) {
-      delete fileList.dataset.slot
-      const items = fileList.querySelectorAll(
-        ".file-item:not([data-userpatch-normalized='true'])"
-      )
-      for (const item of items) {
-        delete item.dataset.slot
-        const fileTitleCode = item.querySelector(".file-title code")
-        const fileTitleEl = item.querySelector(".file-title")
-        const targetTitle = fileTitleCode || fileTitleEl
-        applyFilenameBreaks(targetTitle)
-        const iconContainer = item.querySelector(".file-icon")
-        if (iconContainer) {
-          iconContainer.remove()
-        }
-        let videoUrl = item.dataset.userpatchVideoUrl
-        if (!videoUrl) {
-          const originalLink = item.querySelector("a.file-link, a")
-          const onclickAttr = item.getAttribute("onclick") || ""
-          const match = onclickAttr.match(/window\.open\('([^']+)'/i)
-          if (match && match[1]) {
-            videoUrl = match[1]
-          } else if (originalLink?.href) {
-            videoUrl = originalLink.href
-          }
-          if (videoUrl) {
-            item.dataset.userpatchVideoUrl = videoUrl
-          }
-        }
-        if (videoUrl) {
-          try {
-            const parsedUrl = new URL(videoUrl, location.href)
-            videoUrl = /^https?:$/.test(parsedUrl.protocol)
-              ? parsedUrl.href
-              : ""
-          } catch {
-            videoUrl = ""
-          }
-        }
-        if (videoUrl) {
-          item.dataset.userpatchVideoUrl = videoUrl
-        } else {
-          delete item.dataset.userpatchVideoUrl
-        }
-        const oldFileLink = item.querySelector("a.file-link")
-        if (oldFileLink) {
-          oldFileLink.style.setProperty("display", "none", "important")
-        }
-        const filename = item.querySelector(".file-title")?.textContent.trim()
-        const openLabel = filename ? `Open ${filename}` : "Open video link"
-        const copyLabel = filename
-          ? `Copy link for ${filename}`
-          : "Copy video link"
-        const copiedLabel = filename
-          ? `Link copied for ${filename}`
-          : "Video link copied"
-        let openLink = item.querySelector(".userpatch-pack-open-link")
-        if (videoUrl) {
-          if (!openLink) {
-            openLink = document.createElement("a")
-            openLink.className = "userpatch-pack-open-link"
-            openLink.target = "_blank"
-            openLink.rel = "noopener noreferrer"
-            const accessibleName = document.createElement("span")
-            accessibleName.className = "userpatch-sr-only"
-            openLink.append(accessibleName)
-            item.append(openLink)
-          }
-          let accessibleName = openLink.querySelector(".userpatch-sr-only")
-          if (!accessibleName) {
-            accessibleName = document.createElement("span")
-            accessibleName.className = "userpatch-sr-only"
-            openLink.append(accessibleName)
-          }
-          openLink.href = videoUrl
-          openLink.target = "_blank"
-          openLink.rel = "noopener noreferrer"
-          openLink.setAttribute("aria-label", openLabel)
-          accessibleName.textContent = openLabel
-          item.removeAttribute("onclick")
-        } else {
-          openLink?.remove()
-        }
-        let copyBtn = item.querySelector(".userpatch-pack-copy-btn")
-        if (!copyBtn) {
-          copyBtn = document.createElement("button")
-          copyBtn.type = "button"
-          copyBtn.className = "userpatch-pack-copy-btn"
-          copyBtn.setAttribute("aria-label", copyLabel)
-          copyBtn.setAttribute("title", copyLabel)
-          copyBtn.append(createLucideIcon("copy"))
-          copyBtn.addEventListener("click", async (event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            const url = item.dataset.userpatchVideoUrl
-            if (!url) {
-              return
-            }
-            const success = await copyToClipboard(url)
-            if (success) {
-              showCopiedFeedback(copyBtn, {
-                label: copyBtn.dataset.userpatchCopyLabel,
-                copiedLabel: copyBtn.dataset.userpatchCopiedLabel,
-              })
-            }
-          })
-          item.append(copyBtn)
-        }
-        copyBtn.dataset.userpatchCopyLabel = copyLabel
-        copyBtn.dataset.userpatchCopiedLabel = copiedLabel
-        if (!copyBtn.classList.contains("userpatch-copied")) {
-          copyBtn.setAttribute("aria-label", copyLabel)
-          copyBtn.setAttribute("title", copyLabel)
-        }
-        if (videoUrl) {
-          item.dataset.userpatchNormalized = "true"
-        }
-      }
-    }
-  }
-
-  // src/hubcloud/detect.js
-  const isCloudflareChallenge = () => {
-    try {
-      return (
-        location.pathname.startsWith("/cdn-cgi/challenge-platform/") ||
-        /^(Just a moment|Attention Required|Checking your browser)/i.test(
-          document.title || ""
-        ) ||
-        Boolean(
-          document.querySelector(
-            "#challenge-form, #challenge-running, #cf-challenge-running"
-          )
-        )
-      )
-    } catch {
-      return true
-    }
-  }
-  const isDirectFileLink = (url) => {
-    try {
-      const parsed = new URL(url)
-      const host = parsed.hostname.toLowerCase()
-      if (
-        /(^|\.)r2\.dev$/.test(host) ||
-        /(^|\.)cloudflarestorage\.com$/.test(host)
-      ) {
-        return true
-      }
-      return /\.(mkv|mp4|avi|mov|webm|ts|m2ts|zip|rar|7z|iso|mp3|flac)(\?|#|$)/i.test(
-        parsed.pathname
-      )
-    } catch {
-      return false
-    }
-  }
-  const isHubCloudDownloadUrl = (value) => {
-    try {
-      const url = new URL(value, location.href)
-      return (
-        /^https?:$/.test(url.protocol) &&
-        url.pathname === "/hubcloud.php" &&
-        /^(hubcloud|hubvid)$/.test(url.searchParams.get("host")) &&
-        /^[a-z0-9_]+$/i.test(url.searchParams.get("id") || "") &&
-        Boolean(url.searchParams.get("token")?.trim())
-      )
-    } catch {
-      return false
-    }
-  }
-  const isDownloadPage = (() => {
-    try {
-      const url = new URL(
-        performance.getEntriesByType("navigation")[0]?.name || location.href
-      )
-      return url.origin === location.origin && isHubCloudDownloadUrl(url.href)
-    } catch {
-      return false
-    }
-  })()
-  const hasHubCloudDomSignatures = (root = document) => {
-    if (getGeneratedPage() || isHubCloudPackPage(root)) {
-      return true
-    }
-    const card = root.querySelector("#section2 .card, .main > .card")
-    const hasFileDetails = Boolean(
-      card?.querySelector(".card-header") &&
-      card.querySelector(".list-group-item")
-    )
-    return Boolean(
-      hasFileDetails &&
-      (isDownloadPage || getGeneratedDirectDownloadButton(root))
-    )
-  }
-
-  // src/hubcloud/action-buttons.js
-  const normalizeActionButtons = (root = document) => {
-    const loading = root.querySelector(".loading")
-    if (loading) {
-      loading.remove()
-    }
-    const vd = root.querySelector(".vd")
-    if (vd) {
-      vd.classList.remove("d-none")
-      vd.style.setProperty("display", "flex", "important")
-    }
-    for (const copyBtn of root.querySelectorAll(
-      `#button1 .${COPY_BUTTON_CLASS}, #download .${COPY_BUTTON_CLASS}, .userpatch-btn-group > #button1 ~ .${COPY_BUTTON_CLASS}, .userpatch-btn-group > #download ~ .${COPY_BUTTON_CLASS}`
-    )) {
-      copyBtn.remove()
-    }
-    for (const group of root.querySelectorAll(
-      `.${BUTTON_GROUP_CLASS}:has(#button1), .${BUTTON_GROUP_CLASS}:has(#download)`
-    )) {
-      const actionBtn = group.querySelector("#button1, #download")
-      if (actionBtn) {
-        group.before(actionBtn)
-      }
-      group.remove()
-    }
-    const actionBtns = root.querySelectorAll(
-      `#download, a#download, button#download, #button1, a#button1, button#button1, .${DIRECT_DOWNLOAD_BUTTON_CLASS}`
-    )
-    for (const btn of actionBtns) {
-      if (
-        btn.dataset.userpatchInlineLinks ||
-        btn.dataset.userpatchLoading === "true"
-      ) {
-        continue
-      }
-      if (!btn.querySelector('[data-userpatch-lucide-icon="sparkles"]')) {
-        const oldIcons = btn.querySelectorAll("i, svg")
-        for (const icon of oldIcons) {
-          icon.remove()
-        }
-        btn.prepend(createLucideIcon("sparkles"))
-      }
-      btn.dataset.slot = "button"
-      for (const node of btn.childNodes) {
-        if (
-          node.nodeType === Node.TEXT_NODE &&
-          /generate\s+(direct\s+)?download\s+link/i.test(node.textContent || "")
-        ) {
-          node.textContent = "Show links"
-        } else if (
-          node.nodeType === Node.ELEMENT_NODE &&
-          node.tagName !== "svg" &&
-          /generate\s+(direct\s+)?download\s+link/i.test(node.textContent || "")
-        ) {
-          node.textContent = "Show links"
-        }
-      }
-      if (!btn.dataset.userpatchLoadingBound) {
-        btn.dataset.userpatchLoadingBound = "true"
-        btn.addEventListener("click", () => {
-          btn.dataset.userpatchLoading = "true"
-          btn.setAttribute("aria-busy", "true")
-          btn.setAttribute("aria-disabled", "true")
-          const oldIcon = btn.querySelector("[data-userpatch-lucide-icon]")
-          const spinner = createSpinnerIcon()
-          if (oldIcon) {
-            oldIcon.replaceWith(spinner)
-          } else {
-            btn.prepend(spinner)
-          }
-        })
-      }
-    }
-  }
-  const isCopyLinkControl = (button) => {
-    const label = (button?.textContent || "").trim().toLowerCase()
-    const handler = button?.getAttribute("onclick") || ""
-    return (
-      /\bcopy(?:\s+share)?\s+link\b/.test(label) ||
-      /copy_link\s*\(/i.test(handler)
-    )
-  }
-  const getGeneratedDirectDownloadButton = (root) => {
-    for (const link of root.querySelectorAll("a[href]")) {
-      if (link.classList.contains("userpatch-direct-download-btn")) {
-        return link
-      }
-      const label = (link.textContent || "").replaceAll(/\s+/g, " ").trim()
-      if (!/generate\s+(direct\s+)?download\s+link/i.test(label)) {
-        continue
-      }
-      if (isHubCloudDownloadUrl(link.href)) {
-        return link
-      }
-    }
-    return null
-  }
-  const moveDownloadAction = (button, container) => {
-    const oldVd = button.closest(".vd")
-    const oldCenter = button.closest("center")
-    container.append(button)
-    if (oldCenter && oldCenter !== container && !oldCenter.textContent.trim()) {
-      oldCenter.remove()
-    }
-    if (oldVd && oldVd !== container && !oldVd.textContent.trim()) {
-      oldVd.remove()
-    }
-  }
-
   // src/hubcloud/clutter.js
   const removeStrayTextNodes = (root = document.body) => {
     const targetRoot = root || document.body
@@ -2573,16 +2617,32 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
   }
 
+  // src/hubcloud/recover-url.js
+  const isHubCloudRecoveryUrl = (url) =>
+    Boolean(
+      url &&
+      /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
+      url.pathname === "/drive/search-recover.php" &&
+      url.searchParams.get("from_ac") &&
+      url.searchParams.get("q")
+    )
+
   // src/shared/fetch-mirrors.js
-  const providerHosts = new Set([
-    "greenmotors.club",
-    "greenmotors.cc",
-    "hubcloud.mov",
-    "hubcloud.pw",
-    "hubdrive.blog",
-    "hubdrive.bar",
-    "gamerxyt.com",
-  ])
+  const isRelay = (url) =>
+    /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
+  const isArchive = (url) =>
+    /^(?:www\.)?hblinks\.[a-z]+$/.test(url.hostname) &&
+    /^\/archives\/\d+\/?$/.test(url.pathname)
+  const isDrivePack = (url) =>
+    /^hubdrive\.[a-z]+$/.test(url.hostname) &&
+    /^\/packs\/[a-z0-9]+\/?$/i.test(url.pathname)
+  const isHubCdn = (url) => /^(?:www\.)?hubcdn\.[a-z]+$/.test(url.hostname)
+  const isHubCdnShare = (url) =>
+    isHubCdn(url) && /^\/file\/[a-z0-9_-]+\/?$/i.test(url.pathname)
+  const isHubCdnWrapper = (url) =>
+    isHubCdn(url) &&
+    /^\/dl\/?$/.test(url.pathname) &&
+    url.searchParams.has("link")
   const httpsUrl = (value, base) => {
     try {
       const url = new URL(value, base)
@@ -2598,17 +2658,20 @@ html.userpatch-generated-page :is(.note, .note-text) {
   }
   const providerUrl = (value, base) => {
     const url = httpsUrl(value, base)
-    if (
-      !url ||
-      !providerHosts.has(url.hostname) ||
-      isDirectFileLink(url.href)
-    ) {
+    if (!url || isDirectFileLink(url.href)) {
       return null
     }
-    if (url.hostname === "gamerxyt.com" && !isHubCloudDownloadUrl(url.href)) {
-      return null
-    }
-    return url
+    return canonicalShareUrl(url.href) ||
+      isRelay(url) ||
+      isArchive(url) ||
+      isHubCloudRecoveryUrl(url) ||
+      isHubCdnShare(url) ||
+      isHubCdnWrapper(url) ||
+      (isHubCloudDownloadUrl(url.href) &&
+        (url.hostname === "gamerxyt.com" ||
+          /^hubcloud\.([a-z]+)$/.test(url.hostname)))
+      ? url
+      : null
   }
   const canonicalShareUrl = (value, base) => {
     const share = httpsUrl(value, base)
@@ -2624,7 +2687,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
     if (
       /^hubdrive\.[a-z]+$/.test(share.hostname) &&
-      /^\/file\/\d+\/?$/.test(share.pathname)
+      (/^\/file\/\d+\/?$/.test(share.pathname) || isDrivePack(share))
     ) {
       share.hostname = "hubdrive.bar"
       return share
@@ -2632,10 +2695,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
     return null
   }
   const getRelayShareUrl = ({ root, url }) => {
-    if (
-      !/^greenmotors\.(?:club|cc)$/.test(url.hostname) ||
-      !url.searchParams.has("id")
-    ) {
+    if (!isRelay(url)) {
       return null
     }
     for (const script of root.querySelectorAll("script:not([src])")) {
@@ -2652,15 +2712,65 @@ html.userpatch-generated-page :is(.note, .note-text) {
             start + ((char.charCodeAt(0) - start + 13) % 26)
           )
         })
-        const share = canonicalShareUrl(atob(JSON.parse(atob(decoded)).o))
-        if (share) {
+        const target = httpsUrl(atob(JSON.parse(atob(decoded)).o))
+        const share =
+          target && (isArchive(target) ? target : providerUrl(target))
+        if (share && !isRelay(share)) {
           return share
         }
       } catch {}
     }
     return null
   }
-  const readProviderPage = async (url, streamHandoff = false) => {
+  const getReleaseProvider = (href, label) => {
+    const url = providerUrl(href)
+    if (!url) {
+      return null
+    }
+    if (isHubCdnShare(url) || isHubCdnWrapper(url)) {
+      return "HubCDN"
+    }
+    if (isArchive(url)) {
+      return "HUBLinks"
+    }
+    if (isHubCloudRecoveryUrl(url)) {
+      return "HubCloud"
+    }
+    if (isRelay(url)) {
+      return ["HubCloud", "HubDrive"].includes(label) ? label : "Source"
+    }
+    const share = canonicalShareUrl(url.href)
+    if (!share) {
+      return null
+    }
+    return share.hostname === "hubdrive.bar" ? "HubDrive" : "HubCloud"
+  }
+  const getHubCdnWrapper = ({ root, url }) => {
+    if (isHubCdnWrapper(url)) {
+      return url
+    }
+    if (!isHubCdnShare(url)) {
+      return null
+    }
+    for (const script of root.querySelectorAll("script:not([src])")) {
+      const redirect = httpsUrl(
+        script.textContent.match(/\bvar\s+reurl\s*=\s*["']([^"']+)["']/)?.[1]
+      )
+      if (!redirect) {
+        continue
+      }
+      try {
+        const wrapped = isHubCdnWrapper(redirect)
+          ? redirect
+          : httpsUrl(atob(redirect.searchParams.get("r") || ""))
+        if (wrapped && isHubCdnWrapper(wrapped)) {
+          return wrapped
+        }
+      } catch {}
+    }
+    return null
+  }
+  const readProviderPage = async (url, streamHandoff = false, json = false) => {
     if (!url || typeof GM_xmlhttpRequest !== "function") {
       return null
     }
@@ -2672,7 +2782,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
         anonymous: true,
         timeout: 6500,
         responseType: "text",
-        headers: { Accept: "text/html" },
+        headers: { Accept: json ? "application/json" : "text/html" },
         onprogress: ({ loaded }) => {
           if (loaded > maxBytes) {
             resolve(null)
@@ -2686,13 +2796,23 @@ html.userpatch-generated-page :is(.note, .note-text) {
           if (
             !finalUrl ||
             response.status !== 200 ||
-            !/^content-type:\s*(?:text\/html|application\/xhtml\+xml)\b/im.test(
-              response.responseHeaders || ""
-            ) ||
+            !(
+              json
+                ? /^content-type:\s*application\/json\b/im
+                : /^content-type:\s*(?:text\/html|application\/xhtml\+xml)\b/im
+            ).test(response.responseHeaders || "") ||
             typeof response.responseText !== "string" ||
             response.responseText.length > maxBytes
           ) {
             resolve(null)
+            return
+          }
+          if (json) {
+            try {
+              resolve(JSON.parse(response.responseText))
+            } catch {
+              resolve(null)
+            }
             return
           }
           const template = document.createElement("template")
@@ -2722,6 +2842,19 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }).catch(() => null)
   }
   const resolveProviderShare = async (href, provider) => {
+    if (provider === "Source" || provider === "HUBLinks") {
+      return providerUrl(href)
+    }
+    if (provider === "HubCDN") {
+      const url = providerUrl(href)
+      if (url && (isHubCdnShare(url) || isHubCdnWrapper(url))) {
+        return url
+      }
+      return null
+    }
+    if (provider === "HubCloud" && isHubCloudRecoveryUrl(providerUrl(href))) {
+      return providerUrl(href)
+    }
     const host = provider === "HubCloud" ? "hubcloud.pw" : "hubdrive.bar"
     const direct = canonicalShareUrl(href)
     if (direct?.hostname === host) {
@@ -2821,6 +2954,144 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
     return [...mirrors.values()]
   }
+  const getPackEntries = ({ root, url }) => {
+    if (!isDrivePack(url)) {
+      return []
+    }
+    const entries = []
+    for (const row of root.querySelectorAll(
+      ".pack-clean-list .pack-clean-file"
+    )) {
+      const file = httpsUrl(
+        row.querySelector("a.pack-clean-link")?.getAttribute("href"),
+        url.href
+      )
+      const title = row.querySelector(".pack-clean-title")?.textContent.trim()
+      const size = row.querySelector(".pack-clean-size")?.textContent.trim()
+      if (
+        title &&
+        file?.origin === url.origin &&
+        /^\/file\/\d+\/?$/.test(file.pathname)
+      ) {
+        entries.push({
+          url: file.href,
+          label: size ? `${title} (${size})` : title,
+          id: "",
+          variant: "default",
+          provider: "HubDrive",
+        })
+      }
+    }
+    return entries
+  }
+  const getArchiveSources = ({ root, url }) => {
+    const sources = new Map()
+    for (const link of root.querySelectorAll(
+      "main article.post .entry-content a[href]"
+    )) {
+      const href = httpsUrl(link.getAttribute("href"), url.href)?.href
+      const provider = getReleaseProvider(href)
+      if (["HubCloud", "HubDrive", "HubCDN"].includes(provider)) {
+        if (sources.has(provider) && sources.get(provider).href !== href) {
+          return null
+        }
+        sources.set(provider, { href })
+      }
+    }
+    return sources
+  }
+  const getRecoveryEntries = async ({ root, url }) => {
+    const script = [...root.querySelectorAll("script:not([src])")].find(
+      (node) => node.textContent.includes("const Q_INITIAL")
+    )
+    const literal = script?.textContent.match(
+      /\bconst Q_INITIAL\s*=\s*("(?:[^"\\]|\\.)*");/
+    )?.[1]
+    if (!literal) {
+      return []
+    }
+    let query
+    try {
+      query = JSON.parse(literal)
+    } catch {
+      return []
+    }
+    if (!query) {
+      return []
+    }
+    const readPage = (page) => {
+      const request = new URL(url)
+      request.search = new URLSearchParams({
+        api: "search",
+        q: query,
+        page: String(page),
+        from_ac: url.searchParams.get("from_ac"),
+      })
+      return readProviderPage(request, false, true)
+    }
+    const first = await readPage(1)
+    if (!Array.isArray(first?.hits)) {
+      return []
+    }
+    const exact = query.match(
+      /^(.*?)\bS(\d{1,2})[ ._-]*Episode[ ._-]*(\d{1,3})\b/i
+    )
+    const quality = query
+      .match(/\b(?:480p|720p|1080p|2160p|4k)\b/i)?.[0]
+      .toLowerCase()
+    const normalizeTitle = (value) =>
+      value
+        .toLowerCase()
+        .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+        .trim()
+    const matches = (label) => {
+      if (!exact) {
+        return true
+      }
+      const episode = label.match(
+        /^(.*?)\bS(\d{1,2})[ ._-]*E(?:p(?:isode)?)?[ ._-]*(\d{1,3})\b(?![ ._-]*[-–][ ._-]*\d)/i
+      )
+      return (
+        episode &&
+        Number(episode[2]) === Number(exact[2]) &&
+        Number(episode[3]) === Number(exact[3]) &&
+        normalizeTitle(episode[1]).endsWith(normalizeTitle(exact[1])) &&
+        (!quality || label.toLowerCase().includes(quality))
+      )
+    }
+    const toEntries = (hits) =>
+      hits.flatMap((hit) => {
+        const share = providerUrl(hit?.url)
+        const label = typeof hit?.file_name === "string" && hit.file_name.trim()
+        return label &&
+          share &&
+          canonicalShareUrl(share.href)?.hostname === "hubcloud.pw" &&
+          matches(label)
+          ? [
+              {
+                url: share.href,
+                label,
+                id: "",
+                variant: "default",
+                provider: "HubCloud",
+              },
+            ]
+          : []
+      })
+    const entries = toEntries(first.hits.slice(0, 20))
+    if (!exact || entries.length || !(first.per_page > 0)) {
+      return entries
+    }
+    const additional = Math.min(4, Math.ceil(first.found / first.per_page) - 1)
+    const pages = await Promise.all(
+      Array.from({ length: additional }, (_, index) => readPage(index + 2))
+    )
+    return toEntries(
+      pages.flatMap((page) =>
+        Array.isArray(page?.hits) ? page.hits.slice(0, 20) : []
+      )
+    )
+  }
   const fetchReleaseMirrors = async (providers) => {
     const visited = new Set()
     let requiresBrowser = false
@@ -2829,7 +3100,20 @@ html.userpatch-generated-page :is(.note, .note-text) {
         return null
       }
       visited.add(url.href)
-      const page = await readProviderPage(url)
+      let page = await readProviderPage(url)
+      const canonical = canonicalShareUrl(url.href)
+      if (
+        !page?.requiresBrowser &&
+        !page?.root &&
+        canonical &&
+        canonical.href !== url.href
+      ) {
+        if (visited.has(canonical.href)) {
+          return null
+        }
+        visited.add(canonical.href)
+        page = await readProviderPage(canonical)
+      }
       if (!page) {
         return null
       }
@@ -2841,35 +3125,99 @@ html.userpatch-generated-page :is(.note, .note-text) {
       if (share) {
         return readChain(share, remaining - 1)
       }
+      if (isArchive(page.url)) {
+        const sources = getArchiveSources(page)
+        const mirrors = sources?.size ? await resolveSources(sources) : []
+        return mirrors.length ? mirrors : null
+      }
+      if (isHubCloudRecoveryUrl(page.url)) {
+        const entries = await getRecoveryEntries(page)
+        if (entries.length === 1) {
+          return (
+            (await readChain(providerUrl(entries[0].url), remaining - 1)) ||
+            entries
+          )
+        }
+        return entries.length ? entries : null
+      }
+      const entries = getPackEntries(page)
+      if (entries.length) {
+        return entries
+      }
       const mirrors = getMirrors(page)
       if (mirrors.length) {
         return mirrors
       }
-      for (const link of page.root.querySelectorAll("a[href]")) {
-        const candidate = providerUrl(link.getAttribute("href"), page.url.href)
-        if (
-          candidate &&
-          ((isHubCloudDownloadUrl(candidate.href) &&
-            (candidate.hostname === page.url.hostname ||
-              candidate.hostname === "gamerxyt.com") &&
-            /generate\s+(?:direct\s+)?download\s+link/i.test(
-              link.textContent
-            )) ||
-            (candidate.hostname.startsWith("hubcloud.") &&
-              /hub\s*cloud/i.test(link.textContent))) &&
-          !visited.has(candidate.href)
-        ) {
-          return readChain(candidate, remaining - 1)
+      const handoff = [...page.root.querySelectorAll("a[href]")].find(
+        (link) => {
+          const candidate = providerUrl(
+            link.getAttribute("href"),
+            page.url.href
+          )
+          return (
+            candidate &&
+            !visited.has(candidate.href) &&
+            ((isHubCloudDownloadUrl(candidate.href) &&
+              (candidate.hostname === page.url.hostname ||
+                candidate.hostname === "gamerxyt.com") &&
+              /generate\s+(?:direct\s+)?download\s+link/i.test(
+                link.textContent
+              )) ||
+              canonicalShareUrl(candidate.href)?.hostname === "hubcloud.pw")
+          )
         }
+      )
+      if (!handoff) {
+        return null
       }
-      return null
+      return readChain(
+        providerUrl(handoff.getAttribute("href"), page.url.href),
+        remaining - 1
+      )
     }
-    const mirrors =
-      (await readChain(providerUrl(providers.get("HubCloud")?.href), 4)) ||
-      (await readChain(providerUrl(providers.get("HubDrive")?.href), 4)) ||
+    const readShare = async (href) =>
+      (await readChain(providerUrl(href), 4)) ||
+      readChain(canonicalShareUrl(href), 4)
+    const resolveCloud = async (sources) =>
+      (await readShare(
+        sources.get("Source")?.href || sources.get("HUBLinks")?.href
+      )) ||
+      (await readShare(sources.get("HubCloud")?.href)) ||
+      (await readShare(sources.get("HubDrive")?.href)) ||
       []
+    const resolveCdn = async (href) => {
+      const url = providerUrl(href)
+      if (!url) {
+        return null
+      }
+      const page = isHubCdnWrapper(url) ? { url } : await readProviderPage(url)
+      requiresBrowser ||= Boolean(page?.requiresBrowser)
+      const wrapper = page && !page.requiresBrowser && getHubCdnWrapper(page)
+      const target = wrapper && httpsUrl(wrapper.searchParams.get("link"))
+      if (!target || !isDirectFileLink(target.href)) {
+        return null
+      }
+      return {
+        url: target.href,
+        id: "",
+        label: "HubCDN Server",
+        provider: "HubCDN",
+        variant: "cloudflare",
+        playable: true,
+      }
+    }
+    const resolveSources = async (sources) => {
+      const [mirrors, cdn] = await Promise.all([
+        resolveCloud(sources),
+        resolveCdn(sources.get("HubCDN")?.href),
+      ])
+      if (cdn && !mirrors.some((mirror) => mirror.url === cdn.url)) {
+        mirrors.push(cdn)
+      }
+      return mirrors
+    }
     return {
-      mirrors,
+      mirrors: await resolveSources(providers),
       requiresBrowser,
     }
   }
@@ -2889,13 +3237,16 @@ html.userpatch-generated-page :is(.note, .note-text) {
   }
   const renderFetchedMirrors = (output, mirrors, onOpen) => {
     output.replaceChildren()
-    for (const { url, label, id, playable } of mirrors) {
+    for (const { url, label, id, playable, provider } of mirrors) {
       const link = document.createElement("a")
       link.href = url
       link.target = "_blank"
       link.rel = "noopener noreferrer"
       link.dataset.noSwup = ""
       link.dataset.originalId = id
+      if (provider) {
+        link.dataset.userpatchProvider = provider
+      }
       if (playable) {
         link.dataset.userpatchDirectMirror = "true"
       }
@@ -2937,8 +3288,8 @@ html.userpatch-generated-page :is(.note, .note-text) {
       let busy = false
       const renderState = () => {
         link.replaceChildren(
-          busy ? createSpinnerIcon() : createLucideIcon("sparkles"),
-          "Show links"
+          busy ? createSpinnerIcon() : createLucideIcon$1("sparkles"),
+          busy ? "Working…" : "Show links"
         )
         if (busy) {
           link.setAttribute("aria-busy", "true")
@@ -2949,41 +3300,54 @@ html.userpatch-generated-page :is(.note, .note-text) {
         }
       }
       renderState()
-      link.addEventListener(
-        "click",
-        async (event) => {
-          event.preventDefault()
-          event.stopImmediatePropagation()
-          if (busy || link.hidden) {
+      const loadMirrors = async () => {
+        if (busy) {
+          return
+        }
+        busy = true
+        renderState()
+        status.textContent = ""
+        try {
+          const { mirrors, requiresBrowser } = await fetchHubCloudMirrors(
+            link.href
+          )
+          const resolved = await Promise.all(mirrors.map(resolvePlayableMirror))
+          if (!results.isConnected) {
             return
           }
-          busy = true
+          const staged = document.createElement("div")
+          if (resolved.length && renderFetchedMirrors(staged, resolved)) {
+            for (const child of output.querySelectorAll(
+              `:scope > :not(#${GUIDE_ROW_ID})`
+            )) {
+              child.remove()
+            }
+            output.append(...staged.childNodes)
+            const restoreFocus = document.activeElement === link
+            link.hidden = true
+            ensureMirrorGuide({ onRefresh: loadMirrors })
+            if (restoreFocus) {
+              output.querySelector("a[href]")?.focus({ preventScroll: true })
+            }
+          } else {
+            status.textContent = requiresBrowser
+              ? "Provider verification is required."
+              : "No mirrors found. Try again."
+          }
+        } catch {
+          status.textContent = "Could not load mirrors. Try again."
+        } finally {
+          busy = false
           renderState()
-          status.textContent = ""
-          try {
-            const { mirrors, requiresBrowser } = await fetchHubCloudMirrors(
-              link.href
-            )
-            const resolved = await Promise.all(
-              mirrors.map(resolvePlayableMirror)
-            )
-            if (!results.isConnected) {
-              return
-            }
-            if (resolved.length && renderFetchedMirrors(output, resolved)) {
-              const restoreFocus = document.activeElement === link
-              link.hidden = true
-              if (restoreFocus) {
-                output.querySelector("a[href]")?.focus({ preventScroll: true })
-              }
-            } else {
-              status.textContent = requiresBrowser
-                ? "Provider verification is required."
-                : "No mirrors found. Try again."
-            }
-          } finally {
-            busy = false
-            renderState()
+        }
+      }
+      link.addEventListener(
+        "click",
+        (event) => {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          if (!link.hidden) {
+            void loadMirrors()
           }
         },
         true
@@ -2996,6 +3360,1485 @@ html.userpatch-generated-page :is(.note, .note-text) {
       })
     }
   }
+
+  // src/hdhub4u/config.js
+  const CONFIG = Object.freeze({
+    fetchLinksKey: "userpatch-hdhub4u-fetch-links",
+    themeColor: "#0a0a0a",
+    pageDiscoveryTimeoutMs: 4e3,
+    pageLoaderTimeoutMs: 4e3,
+    mobileLayoutBreakpointRem: 52,
+    searchPagePath: "/search.html",
+    mobileMenuId: "userpatch-mobile-menu",
+    mobileNavigationWidth: "320px",
+    storageKeys: Object.freeze({
+      detailTab: "userpatch-hdhub4u-detail-tab",
+      movieQualityTab: "userpatch-hdhub4u-quality-tab",
+      seriesTab: "userpatch-hdhub4u-series-tab",
+      openedReleases: "userpatch-hdhub4u-opened-releases",
+    }),
+    mobileNavigationItems: Object.freeze([
+      Object.freeze(["/", "Home"]),
+      Object.freeze(["menu", "Menu"]),
+      Object.freeze(["search", "Search"]),
+    ]),
+  })
+  const STYLE_ID = "userpatch-hdhub4u-maia-style"
+  const FONT_STYLE_ID = "userpatch-hdhub4u-inter-font"
+  const COLOR_SCHEME_META_ID = "userpatch-hdhub4u-color-scheme"
+  const THEME_COLOR_META_ID = "userpatch-hdhub4u-theme-color"
+  const DETAIL_PAGE_CLASS = "userpatch-detail-page"
+  const HBLINKS_PAGE_CLASS = "userpatch-hblinks-page"
+  const LISTING_READY_CLASS = "userpatch-listing-ready"
+  const KEEP_CLASS = "userpatch-keep"
+
+  // src/hdhub4u/icons.js
+  const LUCIDE_ICON_SHAPES = {
+    info: [
+      [
+        "circle",
+        {
+          cx: "12",
+          cy: "12",
+          r: "10",
+        },
+      ],
+      ["path", { d: "M12 16v-4" }],
+      ["path", { d: "M12 8h.01" }],
+    ],
+    "arrow-left": [
+      ["path", { d: "m12 19-7-7 7-7" }],
+      ["path", { d: "M19 12H5" }],
+    ],
+    "arrow-right": [
+      ["path", { d: "M5 12h14" }],
+      ["path", { d: "m12 5 7 7-7 7" }],
+    ],
+    "audio-lines": [
+      ["path", { d: "M2 10v3" }],
+      ["path", { d: "M6 6v11" }],
+      ["path", { d: "M10 3v18" }],
+      ["path", { d: "M14 8v7" }],
+      ["path", { d: "M18 5v13" }],
+      ["path", { d: "M22 10v3" }],
+    ],
+    "chevron-down": [["path", { d: "m6 9 6 6 6-6" }]],
+    "external-link": [
+      ["path", { d: "M15 3h6v6" }],
+      ["path", { d: "M10 14 21 3" }],
+      [
+        "path",
+        { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" },
+      ],
+    ],
+    film: [
+      [
+        "rect",
+        {
+          width: "18",
+          height: "18",
+          x: "3",
+          y: "3",
+          rx: "2",
+        },
+      ],
+      ["path", { d: "M7 3v18" }],
+      ["path", { d: "M3 7.5h4" }],
+      ["path", { d: "M3 12h18" }],
+      ["path", { d: "M3 16.5h4" }],
+      ["path", { d: "M17 3v18" }],
+      ["path", { d: "M17 7.5h4" }],
+      ["path", { d: "M17 16.5h4" }],
+    ],
+    "file-archive": [
+      [
+        "path",
+        {
+          d: "M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5",
+        },
+      ],
+      ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }],
+      ["path", { d: "M8 12v-1" }],
+      ["path", { d: "M8 18v-2" }],
+      ["path", { d: "M8 7V6" }],
+      [
+        "circle",
+        {
+          cx: "8",
+          cy: "20",
+          r: "2",
+        },
+      ],
+    ],
+    "file-play": [
+      [
+        "path",
+        {
+          d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+        },
+      ],
+      ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5" }],
+      [
+        "path",
+        {
+          d: "M15.033 13.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56v-4.704a.645.645 0 0 1 .967-.56z",
+        },
+      ],
+    ],
+    download: [
+      ["path", { d: "M12 15V3" }],
+      ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }],
+      ["path", { d: "m7 10 5 5 5-5" }],
+    ],
+    "loader-2": [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56" }]],
+    menu: [
+      ["path", { d: "M4 5h16" }],
+      ["path", { d: "M4 12h16" }],
+      ["path", { d: "M4 19h16" }],
+    ],
+    play: [
+      [
+        "path",
+        {
+          d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+        },
+      ],
+    ],
+    search: [
+      ["path", { d: "m21 21-4.34-4.34" }],
+      [
+        "circle",
+        {
+          cx: "11",
+          cy: "11",
+          r: "8",
+        },
+      ],
+    ],
+    x: [
+      ["path", { d: "M18 6 6 18" }],
+      ["path", { d: "m6 6 12 12" }],
+    ],
+    zap: [
+      [
+        "path",
+        {
+          d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
+        },
+      ],
+    ],
+  }
+  const createLucideIcon = (name) =>
+    createLucideIcon$2(name, LUCIDE_ICON_SHAPES, (svg, iconName) => {
+      svg.dataset.userpatchLucideIcon = iconName
+    })
+
+  // src/shared/button-group.js
+  const KUMO_PRIMARY_BUTTON_TOKENS = `
+  --userpatch-btn-bg: light-dark(
+    oklch(0.5772 0.2324 260),
+    color-mix(in oklch, oklch(0.5772 0.2324 260), black 10%)
+  );
+  --userpatch-btn-color: #fff;
+`
+  const KUMO_MUTED_BUTTON_TOKENS = `
+  --userpatch-btn-bg: color-mix(in oklch, var(--maia-muted, var(--secondary)), var(--maia-foreground, var(--foreground)) 10%);
+  --userpatch-btn-color: var(--maia-foreground, var(--foreground));
+`
+  const KUMO_BUTTON_PAINT = `
+  --userpatch-button-base: var(--userpatch-btn-bg, light-dark(#fff, #27272a));
+  --userpatch-button-highlight: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 50%));
+  --userpatch-button-tint: 15%;
+  border: 1px solid color-mix(in oklch, var(--userpatch-button-base), black 10%) !important;
+  border-radius: 0.625rem !important;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklch, var(--userpatch-button-base), white var(--userpatch-button-tint)),
+    var(--userpatch-button-base)
+  ) !important;
+  color: var(--userpatch-btn-color, light-dark(#18181b, #f4f4f5)) !important;
+  box-shadow: inset 0 1px var(--userpatch-button-highlight),
+    0 1px 2px light-dark(rgb(0 0 0 / 9%), rgb(0 0 0 / 24%)) !important;
+`
+  const BUTTON_GROUP_CSS = `
+.userpatch-btn-group > :is(button, a) + :is(button, a) {
+  border-inline-start: 1px solid color-mix(in oklch, currentColor 22%, transparent) !important;
+}
+`
+
+  // src/shared/fetch-links.js
+  const copyResolvedShare = async (url) => {
+    try {
+      if (typeof GM_setClipboard === "function") {
+        await GM_setClipboard(url.href, "text")
+        return true
+      }
+    } catch {}
+    return copyToClipboard(url.href)
+  }
+  const providerLogos = {
+    HubCloud: HUBCLOUD_LOGO_DATA_URI,
+    HubDrive: HUBDRIVE_LOGO_DATA_URI,
+    HubCDN: HUBCDN_LOGO_DATA_URI,
+  }
+  let menuId = 0
+  const createAction = (label, icon) => {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.append(createLucideIcon$1(icon))
+    button.setAttribute("aria-label", label)
+    return button
+  }
+  const addFetchLinks = (row, actions) => {
+    if (!actions) {
+      return
+    }
+    const providers = new Map(
+      [...actions.querySelectorAll("a[href]")]
+        .map((anchor) => [
+          getReleaseProvider(anchor.href, anchor.getAttribute("aria-label")),
+          anchor,
+        ])
+        .filter(([provider]) => provider)
+    )
+    const sources = [...providers]
+    if (!sources.length || typeof GM_xmlhttpRequest !== "function") {
+      return
+    }
+    const group = document.createElement("div")
+    group.className = `${BUTTON_GROUP_CLASS} userpatch-fetch-group`
+    group.setAttribute("role", "group")
+    group.setAttribute("aria-label", "Release links")
+    const show = createAction("Show links", "chevron-down")
+    show.className = BUTTON_MAIN_CLASS
+    const showLabel = document.createElement("span")
+    showLabel.className = "userpatch-btn-label"
+    let hasMirrors = false
+    const renderShowState = (loading = false) => {
+      let label = hasMirrors ? "Refresh" : "Show links"
+      if (loading) {
+        label = "Working…"
+      }
+      group.classList.toggle("userpatch-fetch-loaded", hasMirrors)
+      show.disabled = loading
+      if (loading) {
+        show.setAttribute("aria-busy", "true")
+      } else {
+        show.removeAttribute("aria-busy")
+      }
+      show.setAttribute("aria-label", label)
+      showLabel.textContent = label
+      const readyIcon = hasMirrors
+        ? createLucideIcon$1("refresh-cw")
+        : createLucideIcon$1("sparkles")
+      show.replaceChildren(loading ? createSpinnerIcon() : readyIcon, showLabel)
+    }
+    renderShowState()
+    const more = createAction("More link options", "chevron-down")
+    more.className = "userpatch-fetch-more"
+    const menu = document.createElement("div")
+    menu.id = `userpatch-fetch-menu-${++menuId}`
+    menu.className = "userpatch-fetch-menu"
+    menu.setAttribute("popover", "auto")
+    more.setAttribute("popovertarget", menu.id)
+    more.setAttribute("aria-controls", menu.id)
+    const anchored = CSS.supports("position-area: block-end span-inline-start")
+    let menuListeners
+    menu.addEventListener("toggle", ({ newState }) => {
+      more.setAttribute("aria-expanded", String(newState === "open"))
+      menuListeners?.abort()
+      if (newState === "open" && !anchored) {
+        const rect = more.getBoundingClientRect()
+        menu.style.insetInlineEnd = `${Math.max(8, innerWidth - rect.right)}px`
+        if (innerHeight - rect.bottom >= menu.offsetHeight + 4) {
+          menu.style.insetBlockStart = `${rect.bottom + 4}px`
+          menu.style.insetBlockEnd = "auto"
+        } else {
+          menu.style.insetBlockStart = "auto"
+          menu.style.insetBlockEnd = `${innerHeight - rect.top + 4}px`
+        }
+        menuListeners = new AbortController()
+        const { signal } = menuListeners
+        window.addEventListener(
+          "scroll",
+          (event) => {
+            if (!menu.contains(event.target)) {
+              menu.hidePopover()
+              menuListeners.abort()
+            }
+          },
+          {
+            capture: true,
+            signal,
+          }
+        )
+        window.addEventListener("resize", () => menu.hidePopover(), { signal })
+      }
+    })
+    const results = document.createElement("div")
+    results.className = "userpatch-fetch-results"
+    const status = document.createElement("div")
+    status.setAttribute("role", "status")
+    const output = document.createElement("div")
+    output.className = "userpatch-fetch-output"
+    results.append(status, output)
+    for (const [provider, anchor] of sources) {
+      const source = provider === "Source"
+      const label = source ? "Copy link" : `Copy ${provider}`
+      const button = createAction(label, "copy")
+      button.classList.add("userpatch-fetch-menu-action")
+      const copyLabel = document.createElement("span")
+      copyLabel.textContent = label
+      button.append(copyLabel)
+      button.addEventListener("click", async () => {
+        button.disabled = true
+        button.setAttribute("aria-busy", "true")
+        status.textContent = ""
+        try {
+          const share = await resolveProviderShare(anchor.href, provider)
+          if (!share) {
+            status.textContent = `Could not resolve the ${provider} share link.`
+            return
+          }
+          if (await copyResolvedShare(share)) {
+            showCopiedFeedback(button, {
+              label,
+              text: label,
+              copiedLabel: source ? "Link copied" : `${provider} copied`,
+              copiedText: "Copied",
+              showTitle: false,
+            })
+          } else {
+            status.textContent = "Could not copy the link."
+          }
+        } finally {
+          button.disabled = false
+          button.removeAttribute("aria-busy")
+        }
+      })
+      const open = document.createElement("a")
+      open.href = anchor.href
+      open.target = "_blank"
+      open.rel = "noopener noreferrer"
+      open.className = "userpatch-fetch-menu-action"
+      const openLabel = document.createElement("span")
+      openLabel.textContent = source ? "Open link" : `Open ${provider}`
+      open.append(createLucideIcon$1("external-link"), openLabel)
+      if (providerLogos[provider]) {
+        const logo = `url("${providerLogos[provider]}")`
+        open.style.setProperty("--userpatch-provider-logo", logo)
+        button.style.setProperty("--userpatch-provider-logo", logo)
+      }
+      menu.append(button, open)
+      anchor.classList.add("userpatch-fetch-original")
+    }
+    const recordOpened = (url) => {
+      const item = row.closest(".userpatch-release-item")
+      if (item) {
+        markReleaseOpened(row, item)
+        saveOpenedRelease(item.dataset.userpatchFilename, url)
+      }
+    }
+    show.addEventListener("click", async () => {
+      recordOpened()
+      renderShowState(true)
+      status.textContent = ""
+      try {
+        const { mirrors, requiresBrowser } =
+          await fetchReleaseMirrors(providers)
+        if (!results.isConnected) {
+          return
+        }
+        if (!mirrors.length) {
+          status.textContent = requiresBrowser
+            ? "Provider verification is required."
+            : "No mirrors found."
+          return
+        }
+        const resolved = await Promise.all(mirrors.map(resolvePlayableMirror))
+        if (!results.isConnected) {
+          return
+        }
+        hasMirrors = renderFetchedMirrors(output, resolved, recordOpened)
+        status.textContent = hasMirrors ? "" : "No mirrors found."
+      } catch {
+        status.textContent = "Could not load mirrors. Try again."
+      } finally {
+        renderShowState()
+      }
+    })
+    group.append(show, more)
+    actions.append(group, menu)
+    row.append(results)
+  }
+  const fetchLinksCss = (mobileLayoutBreakpointRem) => `
+${BUTTON_GROUP_CSS}
+html.userpatch-maia[data-userpatch-fetch-links] {
+  --userpatch-fetch-label-size: 0.875rem;
+  --userpatch-fetch-control-inner-size: calc(var(--userpatch-fetch-label-size) + 1.25rem);
+}
+@media (min-width: ${mobileLayoutBreakpointRem + 0.01}rem) {
+  html.userpatch-maia[data-userpatch-fetch-links] {
+    --userpatch-fetch-label-size: 1rem;
+  }
+}
+html.userpatch-maia :is(.userpatch-fetch-group, .userpatch-fetch-results) {
+  display: none;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-original {
+  display: none;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-results {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.375rem;
+}
+html.userpatch-maia .userpatch-fetch-results > :is([role="status"], .userpatch-fetch-output):empty {
+  display: none;
+}
+html.userpatch-maia .userpatch-fetch-results:has([role="status"]:empty):has(.userpatch-fetch-output:empty) {
+  display: none;
+}
+html.userpatch-maia .userpatch-fetch-output .userpatch-btn-group,
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group {
+  ${KUMO_BUTTON_PAINT}
+  display: inline-flex;
+  align-items: stretch;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+html.userpatch-maia .userpatch-fetch-output .userpatch-btn-group {
+  overflow: hidden;
+}
+html.userpatch-maia .userpatch-fetch-output .userpatch-btn-group > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--userpatch-fetch-control-inner-size);
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit !important;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+html.userpatch-maia .userpatch-fetch-output .userpatch-btn-group > :is(button, a):hover {
+  background: color-mix(in oklch, currentColor 9%, transparent) !important;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group {
+  ${KUMO_PRIMARY_BUTTON_TOKENS}
+  isolation: isolate;
+  white-space: nowrap;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 0.375rem;
+  min-block-size: var(--userpatch-fetch-control-inner-size);
+  padding: 0.375rem 0.75rem;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0.5rem;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  font: inherit;
+  /* The host may only load its regular face, even when CSS requests 500. */
+  font-family: system-ui, sans-serif !important;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:last-child {
+  box-sizing: border-box;
+  inline-size: var(--userpatch-fetch-control-inner-size);
+  min-inline-size: var(--userpatch-fetch-control-inner-size);
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
+  border-inline-start: 1px solid color-mix(in oklch, currentColor 22%, transparent) !important;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group:hover {
+  --userpatch-button-tint: 22%;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group.userpatch-fetch-loaded {
+  --userpatch-btn-bg: light-dark(#d7e6f7, #244767);
+  --userpatch-btn-color: light-dark(#112a46, #f1f7ff);
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--maia-ring) !important;
+  outline-offset: 1px;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+html.userpatch-maia :is(.userpatch-fetch-group, .userpatch-fetch-output) svg {
+  inline-size: var(--userpatch-fetch-label-size);
+  block-size: var(--userpatch-fetch-label-size);
+  flex: none;
+}
+/* The smaller chevron path needs a larger view box to match the other glyphs. */
+html.userpatch-maia .userpatch-fetch-group > .userpatch-fetch-more svg {
+  inline-size: calc(var(--userpatch-fetch-label-size) + 0.25rem);
+  block-size: calc(var(--userpatch-fetch-label-size) + 0.25rem);
+}
+html.userpatch-maia[data-userpatch-fetch-links] :is(.userpatch-fetch-group, .userpatch-fetch-output) .userpatch-btn-label {
+  font-size: var(--userpatch-fetch-label-size) !important;
+  font-weight: 500 !important;
+  font-family: inherit !important;
+  line-height: 1.25;
+  text-box: trim-both cap alphabetic;
+}
+html.userpatch-maia .userpatch-fetch-output .userpatch-copy-btn {
+  inline-size: var(--userpatch-fetch-control-inner-size);
+  flex: none;
+}
+html.userpatch-maia :is(.userpatch-fetch-group, .userpatch-fetch-output) svg {
+  stroke: currentColor !important;
+  fill: none !important;
+}
+@keyframes userpatch-fetch-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.userpatch-maia .userpatch-fetch-group .userpatch-spinner {
+    animation: userpatch-fetch-spin 1s linear infinite;
+  }
+}
+html.userpatch-maia .userpatch-fetch-output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+html.userpatch-maia .userpatch-fetch-menu:not(:popover-open) {
+  display: none;
+}
+html.userpatch-maia .userpatch-fetch-menu {
+  position: fixed;
+  inset: auto;
+  inline-size: max-content;
+  min-inline-size: 9rem;
+  max-inline-size: calc(100vw - 1rem);
+  max-block-size: calc(100dvh - 1rem);
+  overflow: auto;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--maia-border);
+  border-radius: 0.75rem;
+  background: var(--maia-popover);
+  color: var(--maia-popover-foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+@supports (position-area: block-end span-inline-start) {
+  html.userpatch-maia .userpatch-fetch-menu {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-visibility: anchors-visible;
+    margin-block: 0.25rem;
+  }
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu .userpatch-fetch-menu-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  inline-size: 100%;
+  box-sizing: border-box;
+  margin: 0 !important;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  min-block-size: calc(var(--userpatch-fetch-control-inner-size) + 2px);
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  font-family: system-ui, sans-serif !important;
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  line-height: 1.35;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu .userpatch-fetch-menu-action > span {
+  font: inherit !important;
+}
+html.userpatch-maia .userpatch-fetch-menu .userpatch-fetch-menu-action[style]::after {
+  content: "";
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin-inline-start: auto;
+  background: var(--userpatch-provider-logo) center / contain no-repeat;
+}
+html.userpatch-maia .userpatch-fetch-menu .userpatch-fetch-menu-action:hover {
+  background: var(--maia-accent);
+}
+html.userpatch-maia .userpatch-fetch-menu svg {
+  flex: none;
+  inline-size: 1em !important;
+  block-size: 1em !important;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row:has(> .userpatch-fetch-results) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  row-gap: 0;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpatch-release-actions:has(.userpatch-fetch-group) {
+  grid-column: 2;
+  grid-row: 1;
+}
+html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpatch-fetch-results {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-block-start: 0.5rem;
+}
+@media (max-width: ${mobileLayoutBreakpointRem}rem) {
+  html.userpatch-maia[data-userpatch-fetch-links] {
+    --userpatch-fetch-control-inner-size: 2.625rem;
+  }
+  html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row:has(> .userpatch-fetch-results) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    row-gap: 0.625rem;
+  }
+  html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpatch-release-actions:has(.userpatch-fetch-group),
+  html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpatch-fetch-results {
+    grid-column: 1;
+    grid-row: auto;
+    margin: 0;
+  }
+  html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group,
+  html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:first-child {
+    flex: 1 1 auto;
+  }
+  html.userpatch-maia .userpatch-fetch-output:not(:empty) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.625rem;
+  }
+  html.userpatch-maia .userpatch-fetch-output .userpatch-btn-group > a {
+    flex: 1 1 auto;
+    justify-content: flex-start !important;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    padding-inline: 0.75rem;
+    text-align: start;
+  }
+  html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button:first-child {
+    justify-content: flex-start;
+  }
+  html.userpatch-maia .userpatch-fetch-output .userpatch-btn-group > button {
+    padding-inline: 0;
+  }
+  html.userpatch-maia .userpatch-fetch-output .userpatch-btn-label {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+`
+
+  // src/shared/mode-tabs.js
+  const createModeTab = (label, icon) => {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "userpatch-mode-tab"
+    const text = document.createElement("span")
+    text.textContent = label
+    button.append(text, icon)
+    return button
+  }
+  const modeTabsCss = (mobileLayoutBreakpointRem) => `
+html.userpatch-maia .userpatch-mode-tabs,
+html.userpatch-maia .userpatch-quality-tabs {
+  position: relative;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden !important;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  isolation: isolate;
+  box-sizing: border-box;
+}
+
+/* Scroll the whole glass group so its indicator and border stay aligned. */
+html.userpatch-maia .userpatch-mode-scroll {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 1rem;
+  scrollbar-width: none;
+}
+html.userpatch-maia .userpatch-mode-scroll::-webkit-scrollbar {
+  display: none;
+}
+html.userpatch-maia .userpatch-mode-scroll > .userpatch-mode-tabs {
+  inline-size: max-content;
+  max-inline-size: none;
+  margin: 0;
+}
+@media (max-width: ${mobileLayoutBreakpointRem}rem) {
+  html.userpatch-maia .userpatch-mode-scroll {
+    inline-size: calc(100% + 2 * var(--maia-gutter));
+    max-inline-size: none;
+    margin-inline: calc(-1 * var(--maia-gutter));
+    border-radius: 0;
+  }
+  html.userpatch-maia .userpatch-mode-scroll > .userpatch-mode-tabs {
+    display: flex;
+    margin-inline: auto;
+  }
+}
+
+html.userpatch-maia .userpatch-mode-tabs::before,
+html.userpatch-maia .userpatch-quality-tabs::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--maia-control-surface, color-mix(in oklch, var(--maia-card) 60%, transparent));
+  box-shadow: var(--maia-glass-shadow, 0 10px 40px rgb(0 0 0 / 0.2));
+  backdrop-filter: saturate(2.2) blur(16px);
+  -webkit-backdrop-filter: saturate(2.2) blur(16px);
+  content: "";
+  pointer-events: none;
+}
+
+html.userpatch-maia .userpatch-mode-tabs::after,
+html.userpatch-maia .userpatch-quality-tabs::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0.5px 0.5px var(--maia-foreground),
+    inset 0.5px -0.5px var(--maia-foreground),
+    inset -0.5px 0.5px var(--maia-foreground),
+    inset -0.5px -0.5px var(--maia-foreground);
+  opacity: var(--maia-control-border-opacity, 0.2);
+  content: "";
+  pointer-events: none;
+}
+
+html.userpatch-maia .userpatch-mode-tab,
+html.userpatch-maia .userpatch-quality-tab {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  margin: 0;
+  block-size: 2.25rem !important;
+  min-block-size: 2.25rem !important;
+  max-block-size: 2.25rem !important;
+  box-sizing: border-box !important;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0 0.875rem !important;
+  border: 0 !important;
+  border-radius: 0.75rem !important;
+  background: transparent !important;
+  color: var(--maia-muted-foreground) !important;
+  font: inherit;
+  font-size: 0.875rem !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition:
+    transform 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+html.userpatch-maia .userpatch-mode-tab[aria-pressed="true"],
+html.userpatch-maia .userpatch-quality-tab[aria-pressed="true"] {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--maia-foreground) !important;
+}
+
+html.userpatch-maia .userpatch-mode-tab svg {
+  flex: 0 0 1rem;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: currentColor;
+  fill: none;
+}
+
+html.userpatch-maia .userpatch-mode-indicator,
+html.userpatch-maia .userpatch-quality-indicator {
+  position: absolute;
+  z-index: 0;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: block;
+  inline-size: 100px;
+  block-size: 36px;
+  border-radius:
+    var(--userpatch-quality-radius-x, var(--userpatch-mode-radius-x, 0.75rem)) /
+    var(--userpatch-quality-radius-y, var(--userpatch-mode-radius-y, 0.75rem));
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left top;
+  transition: opacity 160ms var(--ease-out);
+}
+
+html.userpatch-maia .userpatch-mode-indicator {
+  background: var(--maia-selection-bg, color-mix(in oklch, var(--maia-foreground) 9%, transparent));
+  box-shadow: var(--maia-selection-shadow, inset 0 1px 2px color-mix(in oklch, var(--maia-foreground) 12%, transparent));
+  transform: translate3d(
+      var(--userpatch-mode-x, 0px),
+      var(--userpatch-mode-y, 0px),
+      0
+    )
+    scale(
+      var(--userpatch-mode-scale-x, 1),
+      var(--userpatch-mode-scale-y, 1)
+    );
+}
+
+html.userpatch-maia .userpatch-quality-indicator {
+  background: var(--maia-selection-bg, rgb(255 255 255 / 0.15));
+  box-shadow: var(--maia-selection-shadow, inset 0 1px 2px rgb(255 255 255 / 0.12));
+  transform: translate3d(
+      var(--userpatch-quality-x, 0px),
+      var(--userpatch-quality-y, 0px),
+      0
+    )
+    scale(
+      var(--userpatch-quality-scale-x, 1),
+      var(--userpatch-quality-scale-y, 1)
+    );
+}
+
+html.userpatch-maia .userpatch-mode-tabs .userpatch-mode-indicator[data-ready="true"],
+html.userpatch-maia .userpatch-mode-tabs .userpatch-quality-indicator[data-ready="true"],
+html.userpatch-maia .userpatch-quality-tabs .userpatch-quality-indicator[data-ready="true"] {
+  opacity: 1;
+}
+
+html.userpatch-maia .userpatch-mode-tabs .userpatch-mode-indicator[data-animate="true"],
+html.userpatch-maia .userpatch-mode-tabs .userpatch-quality-indicator[data-animate="true"],
+html.userpatch-maia .userpatch-quality-tabs .userpatch-quality-indicator[data-animate="true"] {
+  transition:
+    transform 240ms cubic-bezier(0.77, 0, 0.175, 1),
+    opacity 160ms var(--ease-out);
+}
+
+html.userpatch-maia .userpatch-quality-tabs[hidden] {
+  display: none !important;
+}
+
+html.userpatch-maia .userpatch-quality-tab[data-tab-content="label"] {
+  min-inline-size: 3rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.userpatch-maia .userpatch-mode-tab:hover:not(:disabled),
+  html.userpatch-maia .userpatch-quality-tab:hover:not(:disabled) {
+    color: var(--maia-foreground) !important;
+  }
+}
+
+html.userpatch-maia .userpatch-mode-tab:active:not(:disabled),
+html.userpatch-maia .userpatch-quality-tab:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+html.userpatch-maia .userpatch-mode-tab:focus-visible,
+html.userpatch-maia .userpatch-quality-tab:focus-visible {
+  outline: 2px solid var(--maia-ring);
+  outline-offset: -2px;
+}
+
+html.userpatch-maia .userpatch-quality-tab:disabled {
+  color: var(--maia-muted-foreground);
+  cursor: not-allowed;
+}
+
+html.userpatch-maia .userpatch-quality-tab {
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+}
+
+html.userpatch-maia .userpatch-quality-tab img {
+  display: block;
+  inline-size: auto;
+  block-size: 1.125rem;
+  filter: invert(1);
+}
+
+html.userpatch-maia .userpatch-quality-tab:disabled img {
+  filter: invert(1) grayscale(1) opacity(0.45);
+}
+
+@media (max-width: ${mobileLayoutBreakpointRem}rem) {
+  html.userpatch-maia .userpatch-mode-tabs {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-inline: auto;
+  }
+
+  html.userpatch-maia .userpatch-mode-tab,
+  html.userpatch-maia .userpatch-quality-tab {
+    flex: none;
+    block-size: 2.5rem !important;
+    min-block-size: 2.5rem !important;
+    max-block-size: 2.5rem !important;
+  }
+
+}
+@media (prefers-reduced-motion: reduce) {
+  html.userpatch-maia :is(.userpatch-mode-tab, .userpatch-mode-indicator) {
+    transition: none;
+  }
+}
+`
+
+  // src/shared/badges.js
+  const USERPATCH_BADGE_DATA = Object.freeze({
+    "4k": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI2IDE1Ij48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIuNzM3IDBoMjAuNTI4QTIuNzMgMi43MyAwIDAgMSAyNiAyLjcyN3Y5LjU0NUEyLjczIDIuNzMgMCAwIDEgMjMuMjY1IDE1SDIuNzM3QTIuNzMgMi43MyAwIDAgMSAwIDEyLjI3MlYyLjcyN0EyLjczIDIuNzMgMCAwIDEgMi43MzcgMG03LjA3OCAxMS42SDExLjV2LTEuNWgxLjFWOC42ODFoLTEuMXYtNS41M0g5YTU2IDU2IDAgMCAwLTMuMzkgNS40NDJWMTAuMWg0LjIwNXpNNy4xNjIgOC42ODZBNDAgNDAgMCAwIDEgOS44MTUgNC40aC4wMzV2NC4zMzNINy4xNjJ6bTguMjczIDIuOTE0VjkuMDJsLjc5MS0uOTQ5IDIuNTA3IDMuNTI5aDIuMTE0TDE3LjUgNi45bDMuMTMtMy43NDloLTEuOTY4bC0zLjE3NCAzLjg1NGgtLjA1M1YzLjE1MWgtMS43NjlWMTEuNnoiLz48L3N2Zz4=",
+    hd: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI2IDE1Ij48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIuNzM3IDBoMjAuNTI4QTIuNzMgMi43MyAwIDAgMSAyNiAyLjcyN3Y5LjU0NUEyLjczIDIuNzMgMCAwIDEgMjMuMjY1IDE1SDIuNzM3QTIuNzMgMi43MyAwIDAgMSAwIDEyLjI3MlYyLjcyN0EyLjczIDIuNzMgMCAwIDEgMi43MzcgME0xMi41IDExLjc3OFYzLjMyNmgtMS43NzJ2My40MzNINi45MjFWMy4zMjZINS4xNTJ2OC40NTJoMS43NjlWOC4yMTdoMy44MDd2My41NjF6bTEuNDA5LTguNDUydjguNDUyaDMuMjU3YzIuNTM2IDAgNC4wMy0xLjU3NiA0LjAzLTQuMjU4UzE5LjcgMy4zMjYgMTcuMTYzIDMuMzI2aC0zLjI1N3ptMS43NjkgMS40NThoMS4yNzdjMS41NTggMCAyLjQzNy45NzIgMi40MzcgMi43NDEgMCAxLjgyNy0uODU1IDIuNzg4LTIuNDM3IDIuNzg4aC0xLjI4VjQuNzg1eiIvPjwvc3ZnPg==",
+    sd: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI2IDE1Ij48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIuNzM3IDBoMjAuNTI4QTIuNzMgMi43MyAwIDAgMSAyNiAyLjcyN3Y5LjU0NUEyLjczIDIuNzMgMCAwIDEgMjMuMjY1IDE1SDIuNzM3QTIuNzMgMi43MyAwIDAgMSAwIDEyLjI3MlYyLjcyN0EyLjczIDIuNzMgMCAwIDEgMi43MzcgME01LjMgOS4zNzNDNS4zNTQgMTEuMDA1IDYuNjY2IDEyIDguNzI4IDEyYzIuMTMgMCAzLjQ3NS0xLjA2NyAzLjQ3NS0yLjc1NCAwLTEuMzI2LS43NDktMi4wNzMtMi40NjYtMi40NDZsLTEuMDQtLjIyN2MtLjk4NS0uMjI5LTEuNDAxLS41My0xLjQwMS0xLjA2Ni4wNDYtLjM0Ni4yMy0uNjU4LjUxLS44Ni4yOC0uMjA0LjYzMS0uMjguOTY5LS4yMTJhMS40IDEuNCAwIDAgMSAxLjU5MiAxLjE4MWgxLjY4MUMxMi4wMTggNC4wNDIgMTAuNzY1IDMgOC43NjggMyA2Ljg1NyAzIDUuNDkyIDQuMDYgNS40OTIgNS42NjNjMCAxLjI3Mi43NzggMi4wODUgMi4zNTggMi40MjhsMS4xMTUuMjQ3YzEuMDM0LjIzNCAxLjQ0NC41NDggMS40NDQgMS4xMTUgMCAuNjM5LS42NTQgMS4xMDMtMS42MSAxLjEwMy0uOC4xMi0xLjU2Mi0uMzktMS43Ny0xLjE4M0g1LjMwNHptOC02LjIyM3Y4LjY5MmgzLjMwM2MyLjU3MiAwIDQuMDg3LTEuNjIyIDQuMDg3LTQuMzggMC0yLjc2LTEuNTA4LTQuMzEyLTQuMDgzLTQuMzEyem0xLjc5OCAxLjUwMWgxLjI5NWMxLjU4IDAgMi40NzIgMSAyLjQ3MiAyLjgyIDAgMS44OC0uODY3IDIuODY4LTIuNDcyIDIuODY4aC0xLjI5NXoiLz48L3N2Zz4=",
+    imax: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODkuMjIiIGhlaWdodD0iOTQuNzI3Ij48dGl0bGU+SU1BWCBsb2dvIChibGFjayk8L3RpdGxlPjxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3R5bGU9ImZpbGw6IzAwMCIgdHJhbnNmb3JtPSJzY2FsZSguNSkiPjxwYXRoIGQ9Im0yNzcuMDEgMTg5LjI5IDY2LjgzLTEzNi40NTRoMTAuODdsLS4wMSAxMzYuNjE0aDUzLjM2Vi41NzNoLTk2LjEyTDI1NC45OCAxMTMuNTEgMTk3LjQ4LjcyM2wtOTUuNjkuMjk4LS4xNCAxODguNDI5aDUzLjI1bC4wNy0xMzYuNjE0aDEwLjY4bDY2LjggMTM2LjQ1NHpNMCAxODkuNDRoNTkuNzU5Vi41NzNIMHpNNTE0LjU2LjU3M2wtOTUuOTk0IDE4OC44OGg2My44NDRsMTYuNzAzLTMyLjEyM2gxMTkuMjlsMTYuMjczIDMyLjEyM2g2My45OThMNjAyLjYyOC41NzN6bTQ3LjA4OSA0Mi45MzVoLTUuODc2bC0zNi4zMzkgNzEuNTMzaDc4LjE0OXpNNzc5Ljk5IDE4OS40NWw2MC4xNS02OC4yNSA1OS40OCA2OC4yNWg3OC44MUw4ODkuNTUgODkuMTMzIDk2My45OC41NzNoLTcyLjg1bC01MS40OSA2MS4zNjVMNzg5LjYzLjU3M2gtNzQuMTdsNzQuODYgODguNjQ1LTg5LjM5IDEwMC4yMzJ6Ii8+PC9nPjwvc3ZnPg==",
+    "hdr10-plus":
+      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NCIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDU0IDE1Ij48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Ik01MS4yNzMgMEEyLjcyNyAyLjcyNyAwIDAgMSA1NCAyLjcyN3Y5LjU0NkEyLjcyNyAyLjcyNyAwIDAgMSA1MS4yNzMgMTVIMi43MjdBMi43MjcgMi43MjcgMCAwIDEgMCAxMi4yNzNWMi43MjdBMi43MjcgMi43MjcgMCAwIDEgMi43MjcgMHptLTEyLjU0IDMuMThjLTIuMTEzIDAtMy4zOTYgMS42NzQtMy4zOTYgNC4zNjF2LjAxMmwuMDA0LjI0OWMuMDc3IDIuNTQxIDEuMzQ1IDQuMTE4IDMuMzkzIDQuMTE4IDIuMTE0IDAgMy4zOTctMS42OCAzLjM5Ny00LjM2N1Y3LjU0bC0uMDA0LS4yNDljLS4wNzctMi41NC0xLjM0NS00LjExMi0zLjM5My00LjExMlptLTMxLjgzOC4xNDZINS4xNXY4LjQ0OGgxLjc0NXYtMy41NmgzLjc1NXYzLjU2aDEuNzQ0VjMuMzI2SDEwLjY1djMuNDNINi44OTV6bTEwLjAzNCAwaC0zLjE4M3Y4LjQ0OGgzLjE4M2MyLjUwMSAwIDMuOTc0LTEuNTc1IDMuOTc0LTQuMjU2di0uMDEyYzAtMi42NzUtMS40NzgtNC4xOC0zLjk3NC00LjE4bTguNTEgMGgtMy40NDR2OC40NDhoMS43NDVWOC43MTJoMS4zOThsMS41NTQgMy4wNjJoMS45NzZMMjYuOTEgOC40NDljLjkyNS0uMzcgMS41MDgtMS4yOTQgMS41MDgtMi40MDZWNi4wM2MwLTEuNjk4LTEuMTA5LTIuNzA1LTIuOTgtMi43MDVabTcuODA0IDBIMzEuNTFsLTIuMTU1IDEuNTE3VjYuNDFsMi4xMjYtMS40NjNoLjAzNXY2LjgyNmgxLjcyN3ptMTMuNTMgMS4zMWgtMS40NzR2Mi4yNTNoLTIuMzk3djEuNDkzaDIuMzk3djIuMjQ4aDEuNDczVjguMzgyaDIuNDAzVjYuODg5aC0yLjQwM1Y0LjYzNVptLTguMDQtLjA0YzEuMDQgMCAxLjYzNiAxLjA5IDEuNjM2IDIuOTQ1di4wMTJsLS4wMDMuMjI4Yy0uMDQ4IDEuNzE3LS42MzYgMi43MjItMS42MzIgMi43MjItMS4wNCAwLTEuNjM1LTEuMDk0LTEuNjM1LTIuOTVWNy41NGwuMDAzLS4yMjhjLjA0Ny0xLjcxNi42MzUtMi43MTYgMS42MzItMi43MTZabS0yMi4wMTIuMTg4YzEuNTMgMCAyLjQwMy45NjYgMi40MDMgMi43Mjh2LjAxMmMwIDEuODI2LS44NDMgMi43ODYtMi40MDMgMi43ODZoLTEuMjNWNC43ODR6bTguNTA0LS4wNzZjLjg2IDAgMS40MS41MTUgMS40MSAxLjMyM3YuMDEyYzAgLjgzLS41MiAxLjMyOC0xLjM4NyAxLjMyOEgyMy43NFY0LjcwOHoiLz48L3N2Zz4=",
+    hdr: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNCIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDM0IDE1Ij48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTIuNzIgMGgyOC41NTdBMi43MjQgMi43MjQgMCAwIDEgMzQgMi43Mjd2OS41NDVBMi43MjQgMi43MjQgMCAwIDEgMzEuMjc3IDE1SDIuNzJBMi43MjMgMi43MjMgMCAwIDEgMCAxMi4yNzJWMi43MjdBMi43MjMgMi43MjMgMCAwIDEgMi43MiAwbTkuNjcyIDExLjZWMy4xNTFoLTEuNzY5djMuNDMzSDYuODE2VjMuMTUxSDUuMDQ3VjExLjZoMS43NjlWOC4wNDJoMy44MDdWMTEuNnpNMTMuOCAzLjE1MVYxMS42aDMuMjU3YzIuNTM2IDAgNC4wMy0xLjU3NiA0LjAzLTQuMjU4cy0xLjQ5NC00LjE5NC00LjAzLTQuMTk0SDEzLjh6bTEuNzcgMS40NTloMS4yNzdjMS41NTggMCAyLjQzNy45NzIgMi40MzcgMi43NDEgMCAxLjgyNy0uODU1IDIuNzg4LTIuNDM3IDIuNzg4SDE1LjU3ek0yNCA0LjUzNGgxLjUzYTEuMyAxLjMgMCAwIDEgMS40MjkgMS4zNDcgMS4yNjggMS4yNjggMCAwIDEtMS40MTIgMS4zNDdIMjR6bTAgMy45NzdoMS40NDdsMS41NzEgMy4wODloMkwyNy4yNCA4LjI0N2EyLjQ4IDIuNDggMCAwIDAgMS41MzUtMi40YzAtMS42NjktMS4xMTMtMi42OTQtMy4wNTctMi42OTRoLTMuNDkxVjExLjZIMjR6Ii8+PC9zdmc+",
+    "dolby-vision":
+      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSIyMiIgdmlld0JveD0iMCAwIDUyIDIyIj48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Im05LjcyIDE0Ljg3IDEuOTI3IDUuNDU0aC4wNGwxLjk0Ni01LjQ1M2gxLjM0NGwtMi44MDYgNy4wODRoLTEuMDc3bC0yLjc2Ny03LjA4NHptNy44MzkgMHY3LjA4NWgtMS4yNDV2LTcuMDg0em05LjM2OSAwdjcuMDg1aC0xLjI0NXYtNy4wODR6bTUuMjI3IDBxLjc4IDAgMS40MzguMjQ4LjY1OC4yNDcgMS4xMzguNzA1dC43NDggMS4xMS4yNjggMS40NnEwIC43OTItLjI2OCAxLjQ0NGEzLjMgMy4zIDAgMCAxLS43NDggMS4xMjNxLS40OC40NzEtMS4xMzguNzMzYTMuOSAzLjkgMCAwIDEtMS40MzguMjYycS0uNzczIDAtMS40MjUtLjI2MmEzLjM1IDMuMzUgMCAwIDEtMS4xMjgtLjczMyAzLjQgMy40IDAgMCAxLS43NDMtMS4xMjMgMy44IDMuOCAwIDAgMS0uMjY4LTEuNDQzcTAtLjgxLjI2OC0xLjQ2Mi4yNjctLjY1MS43NDMtMS4xMDkuNDc0LS40NTggMS4xMjgtLjcwNS42NTItLjI0NyAxLjQyNS0uMjQ3em02Ljk4NSAwIDMuMjUgNS4zMDRoLjAydi01LjMwM2gxLjI0NXY3LjA4NGgtMS41OGwtMy4zMi01LjQ3M2gtLjAydjUuNDczaC0xLjI0NnYtNy4wODR6bS0xNy4yOC4wMDJxLjUwNiAwIDEuMDI2LjE4LjQxNi4xNDUuNzQ2LjQwNWwuMTU5LjEzNy0uNzY5Ljg1NGExLjQ0IDEuNDQgMCAwIDAtLjUzLS40MTMgMS41NyAxLjU3IDAgMCAwLTEuMS0uMTE0IDEuMyAxLjMgMCAwIDAtLjM3Ni4xNjIuOS45IDAgMCAwLS4yNzYuMjg0LjguOCAwIDAgMC0uMTA4LjQyMy43Ni43NiAwIDAgMCAuMzUxLjY2NHEuMTY0LjExNC4zOTkuMi4yMzQuMDg1LjUxNS4xNy4zMi4xMDUuNjYxLjIzOC4zNDMuMTMzLjYyOC4zNTFjLjI4NS4yMTguMzQ3LjMzLjQ2OS41NXEuMTgzLjMzMy4xODMuODI2IDAgLjU0MS0uMTk3Ljk0NWExLjk0IDEuOTQgMCAwIDEtLjUyNS42NyAyLjIgMi4yIDAgMCAxLS43NjkuMzk4IDMuMiAzLjIgMCAwIDEtLjkyOC4xMzMgMy40IDMuNCAwIDAgMS0xLjI2NS0uMjQyIDIuNSAyLjUgMCAwIDEtLjg3NS0uNTY1bC0uMTM4LS4xNTIuODQ0LS43OTdxLjI0My4zNDIuNjUyLjU0LjQwNy4yLjgwMS4yLjIwNiAwIC40MjItLjA1MmExLjEgMS4xIDAgMCAwIC4zODktLjE3NiAxIDEgMCAwIDAgLjI4MS0uMzA4LjkuOSAwIDAgMCAuMTA4LS40Ni43Ni43NiAwIDAgMC0uMTIyLS40NDIgMS4xIDEuMSAwIDAgMC0uMzI4LS4zMDRxLS4yMDctLjEyOC0uNDg4LS4yMjNsLS41OS0uMnEtLjMtLjA5My0uNi0uMjI3LS4zLS4xMzMtLjU0LS4zNTFhMS43IDEuNyAwIDAgMS0uMzg4LS41MzdxLS4xNS0uMzE4LS4xNS0uNzkyIDAtLjUxMy4yMS0uODgzLjIxMi0uMzcuNTU0LS42MTIuMzQyLS4yNDMuNzc4LS4zNjEuNDM1LS4xMi44ODYtLjExOW0xMC4zMDQgMS4xNXEtLjQ5OCAwLS45LjE4My0uNDAyLjE4NC0uNjkyLjUwNGEyLjMgMi4zIDAgMCAwLS40NDcuNzUxIDIuNyAyLjcgMCAwIDAtLjE1OS45MzRxMCAuNTIzLjE1OS45NTcuMTU4LjQzNS40NTIuNzU2LjI5NC4zMi42OTYuNWMuNDAyLjE4LjU2Ni4xNzguODkxLjE3OHEuNDg5IDAgLjg5NS0uMTc5Yy40MDYtLjE3OS41MDUtLjI4NS43MDEtLjQ5OXEuMjk0LS4zMjEuNDUzLS43NTYuMTU4LS40MzUuMTU4LS45NTdhMi43IDIuNyAwIDAgMC0uMTU4LS45MzQgMi4zIDIuMyAwIDAgMC0uNDQ4LS43NSAyLjEgMi4xIDAgMCAwLS42OTctLjUwNSAyLjIgMi4yIDAgMCAwLS45MDQtLjE4M000Ni4zMjUgMy4xNWwxLjk5MyA0LjUzNiAxLjk5My00LjUzNmgxLjY3MWwtMy45NjIgOC45NjZhMS45NzUgMS45NzUgMCAwIDEtMi40NyAxLjA3NWwtLjE0Mi0uMDU4LS41My0uMjRoLS4wMDNsLjE5LS40MzEuNDI4LS45NzMuMjE5LjFhLjgxLjgxIDAgMCAwIDEuMDI1LS4zMmwuMDUyLS4xLjAwNC0uMDEuNjEzLTEuNDAyLjAyLS4wNDQuMDU3LS4xMjUtMi44MjktNi40Mzh6TTM5LjIxLjAwMnYzLjc4NGEzLjQ1IDMuNDUgMCAwIDEgMi0uNjM4YzEuOTI4IDAgMy40OTYgMS41ODggMy40OTYgMy41NDFzLTEuNTY4IDMuNTQtMy40OTYgMy41NGEzLjQ1IDMuNDUgMCAwIDEtMi0uNjM4di42NGgtMS41MzJWLjAwMnptLTIuODE4IDB2MTAuMjNoLTEuNTNWLjAwMnptLTYuMDE2IDMuMTQ2YzEuOTI4IDAgMy40OTYgMS41ODggMy40OTYgMy41NCAwIDEuOTUzLTEuNTY4IDMuNTQxLTMuNDk2IDMuNTQxLTEuOTI5IDAtMy40OTctMS41ODgtMy40OTctMy41NCAwLTEuOTUzIDEuNTY4LTMuNTQxIDMuNDk3LTMuNTQxTTIxLjA1NyAwYzIuNzgyIDAgNS4wNDYgMi4yOTIgNS4wNDYgNS4xMXMtMi4yNjQgNS4xMS01LjA0NiA1LjExaC0zLjY0NVYwem0tNi43IDB2MTAuMjJoLTEuNDljLTIuNzggMC01LjA0NS0yLjI5NS01LjA0NS01LjExIDAtMi43NDMgMi4xNTEtNC45OTIgNC44MzMtNS4xMDVMMTIuODY4IDB6TTEuNDg4IDBjMi43OCAwIDUuMDQ2IDIuMjk1IDUuMDQ2IDUuMTEgMCAyLjc0My0yLjE1MiA0Ljk5MS00LjgzMyA1LjEwNWwtLjIxMy4wMDRoLTEuNDlWMHptMzkuNzIgNC41NDFjLS45MjYgMC0xLjcxOS42MS0xLjk5OSAxLjQ2MWEyLjE1IDIuMTUgMCAwIDAgMCAxLjM0NiAyLjExIDIuMTEgMCAwIDAgMiAxLjQ2M2MxLjE1NyAwIDIuMTA4LS45NSAyLjEwOC0yLjEzNSAwLTEuMTcyLS45NTEtMi4xMzUtMi4xMDgtMi4xMzV6bS0xMC44MzMgMGMtMS4xNTcgMC0yLjEwOS45NS0yLjEwOSAyLjEzNCAwIDEuMTcyLjkzOSAyLjEzNSAyLjEwOSAyLjEzNSAxLjE1NyAwIDIuMTA4LS45NSAyLjEwOC0yLjEzNSAwLTEuMTcxLS45NTEtMi4xMzUtMi4xMDgtMi4xMzV6bS05LjMyLTIuOTkyaC0yLjExNFY4LjY3aDIuMTE1YzEuOTM3IDAgMy41MTYtMS41OTkgMy41MTYtMy41NnMtMS41OC0zLjU2LTMuNTE2LTMuNTZ6Ii8+PC9zdmc+",
+    av1: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNzggMTU1Ij48ZGVmcz48bWFzayBpZD0ibSI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0id2hpdGUiLz48cGF0aCBmaWxsPSJibGFjayIgZD0ibTIwOC42IDUyLjUtOC40IDguMy04LjktOS40IDE5LjUtMTloMTMuNnY0OC4yaC0xNS44eiIvPjwvbWFzaz48L2RlZnM+PGcgbWFzaz0idXJsKCNtKSI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMjc4IDExMi43IDIxMy4yIDBsLTY0LjcgMTEyLjd6IiBvcGFjaXR5PSIuNiIvPjxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgZD0ibTI3OCAxMTIuNy0yNC4zLTI4LjItMTYuMiAyOC4yek0xNzIuOCA4NC41bC0yNC4zIDI4LjJIMTg5eiIgb3BhY2l0eT0iLjMiLz48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Im0yMTMuMiAxNTUgNDAuNS03MC41aC04MC45ek0zNS42IDgyLjJoMTguMmwtOS4xLTI4LjN6bTI0LjUgMjAuMkgyOS40bC0zLjEgMTAuNEgwbDI5LjUtODAuNEg2MGwyOS41IDgwLjRINjMuMnpNNzMuNiAzMi40aDI3LjVsMTcuMiA1NC4xIDE3LjMtNTQuMWgyNy41bC0yOS41IDgwLjRoLTMwLjV6Ii8+PC9nPjwvc3ZnPg==",
+    "dolby-atmos":
+      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSIyMiIgdmlld0JveD0iMCAwIDUyIDIyIj48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Im0xMi4xMTQgMTQuODcgMy4wMTQgNy4wODVoLTEuNDIzbC0uNjUzLTEuNjJIMTAuMDJsLS42MzIgMS42Mkg3Ljk5M2wzLjA0NC03LjA4NHptOC4zODYgMHYxLjEwMWgtMi4xNDR2NS45ODRIMTcuMTF2LTUuOTg0aC0yLjE0NHYtMS4xem0zLjUgMCAxLjgxOCA1LjAzNGguMDNsMS43OTgtNS4wMzNoMS45NTZ2Ny4wODRoLTEuMjM1di01LjY5M2gtLjAybC0yLjEyNCA1LjY5M2gtLjg3bC0yLjA5NC01LjY5M2gtLjAydjUuNjkzaC0xLjE4NnYtNy4wODR6bTEwLjY1MiAwcS43OCAwIDEuNDM4LjI0OC42NTguMjQ3IDEuMTM4LjcwNXQuNzQ4IDEuMTFxLjI2Ny42NTEuMjY4IDEuNDYgMCAuNzkyLS4yNjggMS40NDRhMy4zIDMuMyAwIDAgMS0uNzQ4IDEuMTIzcS0uNDguNDcxLTEuMTM4LjczM2EzLjkgMy45IDAgMCAxLTEuNDM4LjI2MnEtLjc3MiAwLTEuNDI1LS4yNjJhMy4zNSAzLjM1IDAgMCAxLTEuMTI4LS43MzMgMy40IDMuNCAwIDAgMS0uNzQzLTEuMTIzIDMuOCAzLjggMCAwIDEtLjI2OC0xLjQ0M3EwLS44MS4yNjgtMS40NjJhMy4yIDMuMiAwIDAgMSAuNzQzLTEuMTEgMy4zIDMuMyAwIDAgMSAxLjEyOC0uNzA0IDQgNCAwIDAgMSAxLjQyNS0uMjQ3em03LjM1OS4wMTJxLjUwNiAwIDEuMDI2LjE4dC45MDUuNTQxbC0uNzY5Ljg1NGExLjQ0IDEuNDQgMCAwIDAtLjUzLS40MTIgMS41NyAxLjU3IDAgMCAwLTEuMTAxLS4xMTQgMS4zIDEuMyAwIDAgMC0uMzc1LjE2MS45LjkgMCAwIDAtLjI3Ny4yODUuOC44IDAgMCAwLS4xMDcuNDIyLjc2Ljc2IDAgMCAwIC4wOTMuMzkuOS45IDAgMCAwIC4yNTguMjc1cS4xNjUuMTEzLjM5OC4yLjIzNS4wODQuNTE2LjE3LjMxOS4xMDUuNjYuMjM3LjM0My4xMzMuNjMuMzUyLjI4NS4yMTguNDY4LjU1dC4xODMuODI2cTAgLjU0MS0uMTk3Ljk0NGExLjk0IDEuOTQgMCAwIDEtLjUyNS42NyAyLjMgMi4zIDAgMCAxLS43NjkuMzk5IDMuMiAzLjIgMCAwIDEtLjkyOC4xMzIgMy40IDMuNCAwIDAgMS0xLjI2NS0uMjQycS0uNjE5LS4yNDEtMS4wMTMtLjcxN2wuODQ0LS43OTdhMS43IDEuNyAwIDAgMCAuNjUxLjU0MXEuNDA4LjIuODAyLjIuMjA2IDAgLjQyMi0uMDUzLjIxNS0uMDUxLjM4OS0uMTc1YTEgMSAwIDAgMCAuMjgtLjMwOS45LjkgMCAwIDAgLjEwOS0uNDYuNzYuNzYgMCAwIDAtLjEyMi0uNDQyIDEuMSAxLjEgMCAwIDAtLjMyOC0uMzAzcS0uMjA2LS4xMjktLjQ4OC0uMjIzbC0uNTktLjJxLS4zLS4wOTQtLjYtLjIyOC0uMy0uMTMyLS41NC0uMzVhMS43IDEuNyAwIDAgMS0uMzg4LS41MzdxLS4xNS0uMzE4LS4xNS0uNzkzIDAtLjUxMy4yMS0uODgzLjIxMi0uMzY5LjU1NC0uNjEyLjM0Mi0uMjQyLjc3OC0uMzYuNDM1LS4xMi44ODYtLjEyem0tNy4zNSAxLjE0YTIuMDggMi4wOCAwIDAgMC0xLjU5Mi42ODcgMi4zIDIuMyAwIDAgMC0uNDQ3Ljc1MSAyLjcgMi43IDAgMCAwLS4xNTkuOTM0cTAgLjUyMi4xNTkuOTU3LjE1OC40MzUuNDUyLjc1Ni4yOTQuMzIuNjk2LjVjLjQwMi4xOC41NjYuMTc4Ljg5MS4xNzhxLjQ4OSAwIC44OTYtLjE3OWEyLjEgMi4xIDAgMCAwIC43LS40OTlxLjI5NC0uMzIxLjQ1My0uNzU2LjE1OC0uNDM1LjE1OC0uOTU3YTIuNyAyLjcgMCAwIDAtLjE1OC0uOTM0IDIuMyAyLjMgMCAwIDAtLjQ0OC0uNzUgMi4xIDIuMSAwIDAgMC0uNjk2LS41MDUgMi4yIDIuMiAwIDAgMC0uOTA1LS4xODNtLTIzLjEyLjM1LTEuMDk3IDIuODgyaDIuMTc0ek00Ni4zMjUgMy4xNWwxLjk5MyA0LjUzNyAxLjk5My00LjUzN2gxLjY3MWwtMy45NjIgOC45NjZhMS45NzMgMS45NzMgMCAwIDEtMi42MTIgMS4wMTdsLS41My0uMjRoLS4wMDNsLjE5LS40MzIuNDI3LS45NzIuMjIuMWEuODEzLjgxMyAwIDAgMCAxLjA3Ny0uNDJsLjAwNC0uMDEuNjEzLTEuNDAyLjAyLS4wNDQuMDU2LS4xMjUtMi44MjgtNi40Mzh6TTM2LjM5Mi4wMDJ2MTAuMjNoLTEuNTNWLjAwMnptMi44MTggMHYzLjc4NGEzLjQ1IDMuNDUgMCAwIDEgMi0uNjM4YzEuOTI4IDAgMy40OTYgMS41ODggMy40OTYgMy41NHMtMS41NjggMy41NDItMy40OTYgMy41NDJhMy40NSAzLjQ1IDAgMCAxLTItLjYzOXYuNjRoLTEuNTMyVi4wMDJ6bS04LjgzNCAzLjE0NmMxLjkyOCAwIDMuNDk2IDEuNTg4IDMuNDk2IDMuNTRzLTEuNTY4IDMuNTQxLTMuNDk2IDMuNTQxYy0xLjkyOSAwLTMuNDk3LTEuNTg4LTMuNDk3LTMuNTRzMS41NjgtMy41NDEgMy40OTctMy41NDFNMS40ODkgMGMyLjc4IDAgNS4wNDUgMi4yOTUgNS4wNDUgNS4xMXMtMi4yNjYgNS4xMS01LjA0NSA1LjExSDBWMHptMTIuODY3IDB2MTAuMjJoLTEuNDg4Yy0yLjc4IDAtNS4wNDYtMi4yOTUtNS4wNDYtNS4xMVMxMC4wODggMCAxMi44NjggMHptNi43IDBjMi43ODMgMCA1LjA0NyAyLjI5MiA1LjA0NyA1LjExcy0yLjI2NCA1LjExLTUuMDQ2IDUuMTFoLTMuNjQ1VjB6bTkuMzIgNC41NGMtMS4xNTcgMC0yLjEwOS45NS0yLjEwOSAyLjEzNSAwIDEuMTcyLjkzOSAyLjEzNSAyLjEwOSAyLjEzNSAxLjE1NyAwIDIuMTA4LS45NSAyLjEwOC0yLjEzNSAwLTEuMTcxLS45NTEtMi4xMzUtMi4xMDgtMi4xMzVtMTAuODM0IDBjLS45MjcgMC0xLjcyLjYxLTIgMS40NjJhMi4xNSAyLjE1IDAgMCAwIDAgMS4zNDYgMi4xMSAyLjExIDAgMCAwIDIgMS40NjNjMS4xNTcgMCAyLjEwOC0uOTUgMi4xMDgtMi4xMzUgMC0xLjE3Mi0uOTUxLTIuMTM1LTIuMTA4LTIuMTM1ek0yMS4wNTcgMS41NWgtMi4xMTV2Ny4xMmgyLjExNWMxLjkzNyAwIDMuNTE2LTEuNTk5IDMuNTE2LTMuNTZzLTEuNTgtMy41Ni0zLjUxNi0zLjU2Ii8+PC9zdmc+",
+    "dolby-audio":
+      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSIyMiIgdmlld0JveD0iMCAwIDUyIDIyIj48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Im00Ni4zMjUgMy4xNSAxLjk5MyA0LjUzNiAxLjk5My00LjUzNmgxLjY3MWwtMy45NjIgOC45NjZhMS45NzUgMS45NzUgMCAwIDEtMi40NyAxLjA3NWwtLjE0Mi0uMDU4LS41My0uMjRoLS4wMDNsLjE5LS40MzEuNDI4LS45NzMuMjE5LjFhLjgxLjgxIDAgMCAwIDEuMDI1LS4zMmwuMDUyLS4xLjAwNC0uMDEuNjEzLTEuNDAyLjAyLS4wNDQuMDU3LS4xMjUtMi44MjktNi40Mzh6TTM5LjIxLjAwMnYzLjc4NGEzLjQ1IDMuNDUgMCAwIDEgMi0uNjM4YzEuOTI4IDAgMy40OTYgMS41ODggMy40OTYgMy41NDFzLTEuNTY4IDMuNTQtMy40OTYgMy41NGEzLjQ1IDMuNDUgMCAwIDEtMi0uNjM4di42NGgtMS41MzJWLjAwMnptLTIuODE4IDB2MTAuMjNoLTEuNTNWLjAwMnptLTYuMDE2IDMuMTQ2YzEuOTI4IDAgMy40OTYgMS41ODggMy40OTYgMy41NCAwIDEuOTUzLTEuNTY4IDMuNTQxLTMuNDk2IDMuNTQxLTEuOTI5IDAtMy40OTctMS41ODgtMy40OTctMy41NCAwLTEuOTUzIDEuNTY4LTMuNTQxIDMuNDk3LTMuNTQxTTIxLjA1NyAwYzIuNzgyIDAgNS4wNDYgMi4yOTIgNS4wNDYgNS4xMXMtMi4yNjQgNS4xMS01LjA0NiA1LjExaC0zLjY0NVYwem0tNi43IDB2MTAuMjJoLTEuNDljLTIuNzggMC01LjA0NS0yLjI5NS01LjA0NS01LjExIDAtMi43NDMgMi4xNTEtNC45OTIgNC44MzMtNS4xMDVMMTIuODY4IDB6TTEuNDg4IDBjMi43OCAwIDUuMDQ2IDIuMjk1IDUuMDQ2IDUuMTEgMCAyLjc0My0yLjE1MiA0Ljk5MS00LjgzMyA1LjEwNWwtLjIxMy4wMDRoLTEuNDlWMHptMzkuNzIgNC41NDFjLS45MjYgMC0xLjcxOS42MS0xLjk5OSAxLjQ2MWEyLjE1IDIuMTUgMCAwIDAgMCAxLjM0NiAyLjExIDIuMTEgMCAwIDAgMiAxLjQ2M2MxLjE1NyAwIDIuMTA4LS45NSAyLjEwOC0yLjEzNSAwLTEuMTcyLS45NTEtMi4xMzUtMi4xMDgtMi4xMzV6bS0xMC44MzMgMGMtMS4xNTcgMC0yLjEwOS45NS0yLjEwOSAyLjEzNCAwIDEuMTcyLjkzOSAyLjEzNSAyLjEwOSAyLjEzNSAxLjE1NyAwIDIuMTA4LS45NSAyLjEwOC0yLjEzNSAwLTEuMTcxLS45NTEtMi4xMzUtMi4xMDgtMi4xMzV6bS05LjMyLTIuOTkyaC0yLjExNFY4LjY3aDIuMTE1YzEuOTM3IDAgMy41MTYtMS41OTkgMy41MTYtMy41NnMtMS41OC0zLjU2LTMuNTE2LTMuNTZ6Ii8+PHRleHQgeD0iOS43MiIgeT0iMjAuNDgiIGZpbGw9ImN1cnJlbnRDb2xvciIgZm9udC1mYW1pbHk9IidBdmVuaXJOZXh0LURlbWlCb2xkJywgJ0F2ZW5pck5leHRMVFByby1NZWRpdW0nLCAnQXZlbmlyIE5leHQnLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjkuNSIgZm9udC13ZWlnaHQ9IjYwMCIgbGV0dGVyLXNwYWNpbmc9Ii43IiB0cmFuc2Zvcm09InNjYWxlKDEgMS4wNSkiPkFVRElPPC90ZXh0Pjwvc3ZnPg==",
+    "dts-x":
+      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjQwLjkgMzcgMTM5IDQwLjgiPjxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+LnN0MHtmaWxsOm5vbmU7fQoJLnN0MXtmaWxsOmN1cnJlbnRDb2xvcjt9PC9zdHlsZT48cGF0aCBkPSJtMTI4LjkgNjQuNS00LjUtNC41Yy0uNi0uNi0uOS0xLjQtLjktMi4zIDAtMS44IDEuNC0zLjIgMy4yLTMuMmgyLjJjLjcgMCAxLjMtLjYgMS4zLTEuM3YtMi40aC0xOC40Yy0zLjEgMC01LjYgMi41LTUuNiA1LjYgMCAxLjYuNiAzIDEuNiA0bDQuNSA0LjVjLjYuNi45IDEuNC45IDIuMyAwIDEuOC0xLjQgMy4yLTMuMiAzLjJoLTYuOWMtMi43IDAtNC45LTIuMi00LjktNC45VjU0LjZoNC4yYy43IDAgMS4zLS42IDEuMy0xLjN2LTIuNGgtNS41di0xMmwtMTQuNCA2LjN2NS43aC03VjM3SDY2Yy0yLjEgMC0zLjcgMS43LTMuNyAzLjd2MTBoLTcuN2MtOCAwLTEzLjcgNC40LTEzLjcgMTEuNyAwIDYuNSA2LjYgMTEuNiAxMy43IDExLjZoMTcuMmMyLjcgMCA0LjktMi4yIDQuOS00LjlWNTQuNWg3VjY0YzAgNS40IDMuMyAxMCA5LjkgMTBoMzEuMmMzLjEgMCA1LjYtMi41IDUuNi01LjYuMS0xLjUtLjUtMi45LTEuNS0zLjltLTY2LjYgNS4xYzAgLjQtLjQuOC0uOC44SDYxYy01IDAtNi45LTMuNS02LjktNy45LjEtNC42IDItNy45IDYuOS03LjloMS4zek0xNTUuNSA1NS4ybC00LjUtNC40aC0xMi40bDEwLjYgMTAuN3pNMTc5LjkgNDcuMUgxNjhsLTMwLjcgMzAuN2gxMS45bDguMi04LjIgNC40IDQuNWgxMi41bC0xMC43LTEwLjd6IiBjbGFzcz0ic3QxIi8+PC9zdmc+",
+    dts: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCA3IDI0IDEwIj48dGl0bGU+RFRTPC90aXRsZT48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Im0yMy41NTYgMTQuMzQ2LTEuMTk0LTEuMTczYS44NDEuODQxIDAgMCAxIC42MDQtMS40NDVoLjU5YS4zNDYuMzQ2IDAgMCAwIC4zNDktLjM0M3YtLjYzNkgxOC45N2ExLjQ5IDEuNDkgMCAwIDAtMS41MDcgMS40Nzd2LjAwM2MwIC4zOTYuMTYuNzc1LjQ0NCAxLjA1bDEuMjAxIDEuMThhLjg0MS44NDEgMCAwIDEtLjYwNCAxLjQ0NmgtMS44NDlhMS4zMDYgMS4zMDYgMCAwIDEtMS4zMTctMS4yOTR2LTIuODc2aDEuMTM1YS4zNDYuMzQ2IDAgMCAwIC4zNS0uMzQzdi0uNjM2aC0xLjQ4NVY3LjU4N2wtMy44NjYgMS42NnYxLjQ5NGgtMS44N1Y3LjEyM2gtMi44N2EuOTg2Ljk4NiAwIDAgMC0uOTk3Ljk4djIuNjM4SDMuNjdDMS41MTQgMTAuNzQxIDAgMTEuODkzIDAgMTMuODFjMCAxLjcxIDEuNzc2IDMuMDY4IDMuNjc2IDMuMDY4aDQuNjE1YTEuMzA2IDEuMzA2IDAgMCAwIDEuMzE4LTEuMjk0di0zLjg1NWgxLjg2M3YyLjUwM2MwIDEuNDIzLjg3NCAyLjY0NiAyLjY1IDIuNjQ2aDguMzcxQTEuNDkgMS40OSAwIDAgMCAyNCAxNS40di0uMDAzYTEuNDQgMS40NCAwIDAgMC0uNDQ0LTEuMDUxTTUuNzI5IDE1LjY4M2EuMjE3LjIxNyAwIDAgMS0uMjE5LjIxNGgtLjEzYy0xLjM0IDAtMS44MzUtLjkwOC0xLjg1LTIuMDg4LjAxNS0xLjIxNi41MjUtMi4wODggMS44NS0yLjA4OGguMzQ5eiIvPjwvc3ZnPg==",
+  })
+  const POSTER_BADGE_LABELS = Object.freeze({
+    "4k": "4K",
+    hd: "HD",
+    sd: "SD",
+    imax: "IMAX",
+    "hdr10-plus": "HDR10+",
+    hdr: "HDR",
+    "dolby-vision": "Dolby Vision",
+    av1: "AV1",
+    "dolby-atmos": "Dolby Atmos",
+    "dolby-audio": "Dolby Audio",
+    "dts-x": "DTS:X",
+    dts: "DTS",
+  })
+  const POSTER_BADGE_ASPECT_RATIOS = Object.freeze({
+    "4k": "26 / 15",
+    hd: "26 / 15",
+    sd: "26 / 15",
+    imax: "489.22 / 94.727",
+    "hdr10-plus": "54 / 15",
+    hdr: "34 / 15",
+    "dolby-vision": "52 / 22",
+    av1: "278 / 155",
+    "dolby-atmos": "52 / 22",
+    "dolby-audio": "52 / 22",
+    "dts-x": "139 / 40.8",
+    dts: "24 / 10",
+  })
+  const IMDB_PRIMARY_LOGO_DATA_URI =
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEzMCAxMjIgNjYzIDI1NiI+PHBhdGggZmlsbD0iI2Y1YzUxOCIgZD0iTTE5NyAxMjIuN3YyNTUuNGgtNjYuMlYxMjIuN3ptMTQxLjQgMC0xNS4zIDExOS40LTkuNC02NC45Yy0yLjgtMjAuOC01LjQtMzktOC01NC41aC04NS45djI1NS40aDU4LjFsLjMtMTY4LjYgMjQuNCAxNjguNkgzNDRsMjMuMy0xNzIuM3YxNzIuM2g1OC4xVjEyMi43aC04Ni43Wm0xMDkuMyAyNTUuNFYxMjIuN2g0OS40YzMyLjEgMCA1MC42IDEuNSA2MS45IDQuNXMxOS45IDcuOCAyNS43IDE0LjVjNiA2LjcgOS43IDE0LjIgMTEuMSAyMi40IDEuNCA4LjMgMi40IDI0LjUgMi40IDQ4Ljd2ODkuNmMwIDIyLjktMS4yIDM4LjMtMy41IDQ1LjktMi4xIDcuNy01LjkgMTMuNy0xMS4zIDE4LjEtNS4zIDQuNS0xMiA3LjQtMTkuOCA5LjItNy45IDEuNy0xOS44IDIuNi0zNS43IDIuNmgtODAuNFptNjYuMi0yMTEuN1YzMzRjOS41IDAgMTUuNC0xLjkgMTcuNi01LjdzMy40LTE0LjIgMy40LTMxLjN2LTk4LjljMC0xMS41LS40LTE4LjktMS4xLTIyLjJzLTIuNS01LjctNS4xLTcuMmMtMi42LTEuNi03LjYtMi4zLTE0LjctMi4zWm0xNzAuOC00My43djgzLjFjNS4zLTYuMSAxMS4zLTEwLjYgMTcuNy0xMy42IDYuNi0zLjEgMTYuMy00LjYgMjMuOS00LjZzMTYuNCAxLjQgMjIuOSA0LjFjNi40IDIuNyAxMS4zIDYuNiAxNC43IDExLjUgMy4zIDUgNS40IDkuOCA2LjEgMTQuNXMxIDE0LjcgMSAzMC4ydjcxLjdjMCAxNS4yLTEgMjYuNi0zLjEgMzQuMi0yIDcuNC02LjggMTQtMTQuNSAxOS40LTcuNiA1LjYtMTYuNyA4LjMtMjcuMSA4LjNzLTE3LjItMS42LTIzLjgtNC44Yy02LjYtMy40LTEyLjUtOC4yLTE3LjgtMTQuN2wtNC4yIDE2LjJoLTU5LjdWMTIyLjd6bTIyLjQgMTI4YzAtMTAuOC0uNy0xNy44LTIuMS0yMS4yLTEuNC0zLjItNi44LTUtMTAuOS01cy02LjQgMS41LTcuNyA0LjNjLTEuMSAzLTEuNyAxMC4yLTEuNyAyMS44djY3LjVjMCAxMS4zLjcgMTguNCAyIDIxLjUgMS40IDMuMiA0IDQuNyA3LjkgNC43czkuNC0xLjYgMTAuNy00LjhjMS4yLTMuMiAxLjktMTEuMSAxLjktMjMuNHYtNjUuNVoiLz48L3N2Zz4="
+
+  // src/shared/quality.js
+  const QUALITY_LABELS = Object.freeze({
+    all: "All",
+    "4k": "4K (2160p)",
+    hd: "HD (1080p)",
+    sd: "SD (720p or 480p)",
+  })
+  const RELEASE_QUALITY_PATTERNS = [
+    ["4k", /(?:^|[^A-Z0-9])(?:2160P|DS4K|RM4K|4K)(?=$|[^A-Z0-9])/i],
+    ["hd", /(?:^|[^A-Z0-9])1080P(?=$|[^A-Z0-9])/i],
+    ["sd", /(?:^|[^A-Z0-9])(?:720P|480P)(?=$|[^A-Z0-9])/i],
+  ]
+  const getReleaseQuality = (value) => {
+    return (
+      RELEASE_QUALITY_PATTERNS.find(([, pattern]) =>
+        pattern.test(value)
+      )?.[0] || "unknown"
+    )
+  }
+
+  // src/shared/quality-tabs.js
+  const QUALITY_TAB_KEYS = ["all", "4k", "hd", "sd"]
+  const setupIndicatorHover = (container, position, onFocus) => {
+    const getButton = (target) => {
+      const button = target instanceof Element ? target.closest("button") : null
+      return button && container.contains(button) && !button.disabled
+        ? button
+        : null
+    }
+    const onPointerOver = (event) => {
+      if (
+        (event.pointerType === "mouse" || event.pointerType === "pen") &&
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches
+      ) {
+        const button = getButton(event.target)
+        if (button) {
+          position(button)
+        }
+      }
+    }
+    const restore = () => position()
+    const onFocusIn = (event) => {
+      const button = getButton(event.target)
+      if (button) {
+        onFocus?.(button)
+        position(button)
+      }
+    }
+    const onFocusOut = (event) => {
+      if (
+        !(event.relatedTarget instanceof Node) ||
+        !container.contains(event.relatedTarget)
+      ) {
+        restore()
+      }
+    }
+    container.addEventListener("pointerover", onPointerOver)
+    container.addEventListener("pointerleave", restore)
+    container.addEventListener("focusin", onFocusIn)
+    container.addEventListener("focusout", onFocusOut)
+    return () => {
+      container.removeEventListener("pointerover", onPointerOver)
+      container.removeEventListener("pointerleave", restore)
+      container.removeEventListener("focusin", onFocusIn)
+      container.removeEventListener("focusout", onFocusOut)
+    }
+  }
+  const positionSelectionIndicator = (indicator, container, target, kind) => {
+    if (!target || !container.contains(target)) {
+      indicator.dataset.ready = "false"
+      return
+    }
+    const containerRect = container.getBoundingClientRect()
+    const targetRect = target.getBoundingClientRect()
+    if (
+      !indicator.offsetWidth ||
+      !indicator.offsetHeight ||
+      !targetRect.width ||
+      !targetRect.height
+    ) {
+      return
+    }
+    const scaleX = targetRect.width / indicator.offsetWidth
+    const scaleY = targetRect.height / indicator.offsetHeight
+    const radius =
+      Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || 12
+    const prefix = `--userpatch-${kind}`
+    indicator.style.setProperty(
+      `${prefix}-x`,
+      `${targetRect.left - containerRect.left - container.clientLeft}px`
+    )
+    indicator.style.setProperty(
+      `${prefix}-y`,
+      `${targetRect.top - containerRect.top - container.clientTop}px`
+    )
+    indicator.style.setProperty(`${prefix}-scale-x`, String(scaleX))
+    indicator.style.setProperty(`${prefix}-scale-y`, String(scaleY))
+    indicator.style.setProperty(`${prefix}-radius-x`, `${radius / scaleX}px`)
+    indicator.style.setProperty(`${prefix}-radius-y`, `${radius / scaleY}px`)
+    if (indicator.dataset.ready === "true") {
+      indicator.dataset.animate = "true"
+    }
+    indicator.dataset.ready = "true"
+  }
+  const createQualityTabs = ({ storageKey, onQualityChange }) => {
+    const element = document.createElement("div")
+    element.className = "userpatch-quality-tabs"
+    element.setAttribute("role", "group")
+    element.setAttribute("aria-label", "Filter releases by quality")
+    const indicator = document.createElement("span")
+    indicator.className = "userpatch-quality-indicator"
+    indicator.setAttribute("aria-hidden", "true")
+    indicator.dataset.ready = "false"
+    element.append(indicator)
+    const buttons = new Map()
+    for (const quality of QUALITY_TAB_KEYS) {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = "userpatch-quality-tab"
+      button.dataset.quality = quality
+      button.dataset.tabContent = quality === "all" ? "label" : "icon"
+      button.setAttribute("aria-pressed", quality === "all" ? "true" : "false")
+      const label = QUALITY_LABELS[quality]
+      button.setAttribute("aria-label", label)
+      button.title = label
+      if (quality === "all") {
+        button.textContent = "All"
+      } else {
+        const icon = document.createElement("img")
+        icon.src = USERPATCH_BADGE_DATA[quality]
+        icon.alt = ""
+        icon.width = 26
+        icon.height = 15
+        icon.decoding = "async"
+        button.append(icon)
+      }
+      element.append(button)
+      buttons.set(quality, button)
+    }
+    const savedQuality = storageGet(storageKey)
+    let activeQuality =
+      savedQuality && QUALITY_TAB_KEYS.includes(savedQuality)
+        ? savedQuality
+        : "all"
+    const positionIndicator = (target) => {
+      if (!element.hidden) {
+        positionSelectionIndicator(
+          indicator,
+          element,
+          target || buttons.get(activeQuality) || buttons.get("all"),
+          "quality"
+        )
+      }
+    }
+    const positionActiveIndicator = () => {
+      positionIndicator()
+    }
+    const getEventButton = (target) => {
+      if (!(target instanceof Element)) {
+        return null
+      }
+      const button = target.closest(".userpatch-quality-tab")
+      return button instanceof HTMLElement && element.contains(button)
+        ? button
+        : null
+    }
+    const onClick = (event) => {
+      const button = getEventButton(event.target)
+      if (!button || button.disabled) {
+        return
+      }
+      const newQuality = button.dataset.quality || "all"
+      activeQuality = newQuality
+      storageSet(storageKey, newQuality)
+      for (const [q, btn] of buttons) {
+        btn.setAttribute("aria-pressed", q === activeQuality ? "true" : "false")
+      }
+      positionIndicator()
+      onQualityChange?.(activeQuality)
+    }
+    element.addEventListener("click", onClick)
+    const cleanupIndicatorHover = setupIndicatorHover(
+      element,
+      positionIndicator
+    )
+    element.addEventListener("scroll", positionActiveIndicator, {
+      passive: true,
+    })
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(positionActiveIndicator)
+    resizeObserver?.observe(element)
+    for (const button of buttons.values()) {
+      resizeObserver?.observe(button)
+    }
+    if (!resizeObserver) {
+      window.addEventListener("resize", positionActiveIndicator)
+    }
+    const refreshButtons = (availableQualities) => {
+      const availableSet =
+        availableQualities instanceof Set
+          ? availableQualities
+          : new Set(availableQualities)
+      const saved = storageGet(storageKey)
+      if (saved && QUALITY_TAB_KEYS.includes(saved)) {
+        if (saved === "all" || availableSet.has(saved)) {
+          activeQuality = saved
+        } else if (!availableSet.has(activeQuality)) {
+          activeQuality = "all"
+        }
+      } else if (activeQuality !== "all" && !availableSet.has(activeQuality)) {
+        activeQuality = "all"
+      }
+      for (const [quality, button] of buttons) {
+        const unavailable = quality !== "all" && !availableSet.has(quality)
+        button.disabled = unavailable
+        if (unavailable) {
+          button.dataset.status = "unavailable"
+        } else {
+          delete button.dataset.status
+        }
+        button.setAttribute(
+          "aria-pressed",
+          quality === activeQuality ? "true" : "false"
+        )
+      }
+      positionIndicator()
+      return activeQuality
+    }
+    const cleanup = () => {
+      element.removeEventListener("click", onClick)
+      cleanupIndicatorHover()
+      element.removeEventListener("scroll", positionActiveIndicator)
+      if (resizeObserver) {
+        resizeObserver.disconnect()
+      } else {
+        window.removeEventListener("resize", positionActiveIndicator)
+      }
+    }
+    return {
+      element,
+      getActiveQuality: () => activeQuality,
+      positionIndicator,
+      refreshButtons,
+      cleanup,
+    }
+  }
+
+  // src/shared/select.js
+  const createSelectTrigger = (id, label, icon) => {
+    const trigger = document.createElement("button")
+    trigger.type = "button"
+    trigger.className = "userpatch-season-trigger"
+    trigger.setAttribute("role", "combobox")
+    trigger.setAttribute("aria-haspopup", "listbox")
+    trigger.setAttribute("aria-expanded", "false")
+    trigger.setAttribute("aria-controls", id)
+    trigger.setAttribute("aria-label", label)
+    const value = document.createElement("span")
+    value.className = "userpatch-season-value"
+    icon.classList.add("userpatch-season-chevron")
+    trigger.append(value, icon)
+    return {
+      trigger,
+      value,
+    }
+  }
+  const createSelectOption = (key, text, icon) => {
+    const option = document.createElement("div")
+    option.className = "userpatch-season-option"
+    option.setAttribute("role", "option")
+    option.tabIndex = -1
+    option.dataset.selectKey = key
+    const label = document.createElement("span")
+    label.className = "userpatch-season-option-label"
+    label.textContent = text
+    icon.classList.add("userpatch-season-option-check")
+    option.append(label, icon)
+    return option
+  }
+  const SELECT_CSS = `
+html.userpatch-maia .userpatch-season-trigger {
+  display: flex;
+  inline-size: 100%;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 2.125rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding: calc(0.375rem + 1px) calc(0.75rem + 1px);
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--maia-selection-bg, rgb(255 255 255 / 0.15));
+  box-shadow: var(--maia-selection-shadow, inset 0 1px 2px rgb(255 255 255 / 0.12));
+  color: var(--maia-foreground);
+  font: inherit;
+  font-size: 0.875rem !important;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.userpatch-maia .userpatch-season-trigger:hover:not(:disabled) {
+    background: var(--maia-select-hover-bg, rgb(255 255 255 / 0.2));
+  }
+}
+
+html.userpatch-maia .userpatch-season-trigger:active:not(:disabled) {
+  background: var(--maia-select-hover-bg, rgb(255 255 255 / 0.25));
+}
+
+html.userpatch-maia .userpatch-season-trigger:focus-visible {
+  outline: 2px solid var(--maia-ring);
+  outline-offset: -2px;
+}
+
+html.userpatch-maia .userpatch-season-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+html.userpatch-maia .userpatch-season-value {
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.userpatch-maia .userpatch-season-popup {
+  display: flex;
+  inline-size: var(--userpatch-anchor-width, 100%);
+  min-inline-size: min(max(var(--userpatch-anchor-width, 0px), 9rem), calc(100vw - 1rem));
+  max-inline-size: calc(100vw - 1rem);
+  max-block-size: var(--userpatch-popup-height, 22rem);
+  flex-direction: column;
+  box-sizing: border-box;
+  pointer-events: auto;
+  border: 1px solid
+    color-mix(in oklch, var(--maia-foreground) 8%, transparent);
+  border-radius: 1rem;
+  background: var(--maia-popover);
+  color: var(--maia-popover-foreground);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.28);
+  overflow: hidden;
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: top left;
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+html.userpatch-maia .userpatch-season-popup[data-side="top"] {
+  transform-origin: bottom left;
+}
+
+@starting-style {
+  html.userpatch-maia .userpatch-season-popup {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+html.userpatch-maia .userpatch-season-menu {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  max-block-size: var(--userpatch-menu-height, 22rem);
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-y: contain;
+  padding: 0.25rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.userpatch-maia .userpatch-season-menu::-webkit-scrollbar {
+  display: none;
+}
+
+html.userpatch-maia .userpatch-season-option {
+  position: relative;
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  block-size: auto;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  color: var(--maia-popover-foreground);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: default;
+  user-select: none;
+  outline: none;
+  transition:
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.userpatch-maia .userpatch-season-option:hover {
+    background: var(--maia-accent);
+    color: var(--maia-accent-foreground);
+  }
+}
+
+html.userpatch-maia .userpatch-season-option:focus-visible,
+html.userpatch-maia .userpatch-season-option[data-highlighted] {
+  outline: none;
+  background: var(--maia-accent);
+  color: var(--maia-accent-foreground);
+}
+
+html.userpatch-maia .userpatch-season-option-label {
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.35;
+}
+
+html.userpatch-maia .userpatch-season-option-check {
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: 1rem;
+  block-size: 1rem;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+  pointer-events: none;
+}
+
+html.userpatch-maia .userpatch-season-option[aria-selected="true"] .userpatch-season-option-check {
+  opacity: 1;
+}
+
+html.userpatch-maia .userpatch-season-chevron {
+  display: block;
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--maia-muted-foreground);
+  pointer-events: none;
+}
+
+`
 
   // src/shared/system-theme.js
   const themeSettingKey = "userpatch-theme-setting"
@@ -3146,42 +4989,935 @@ html.userpatch-generated-page :is(.note, .note-text) {
   `
   }
 
-  // src/shared/button-group.js
-  const KUMO_PRIMARY_BUTTON_TOKENS = `
-  --userpatch-btn-bg: light-dark(
-    oklch(0.5772 0.2324 260),
-    color-mix(in oklch, oklch(0.5772 0.2324 260), black 10%)
-  );
-  --userpatch-btn-color: #fff;
-`
-  const KUMO_MUTED_BUTTON_TOKENS = `
-  --userpatch-btn-bg: color-mix(in oklch, var(--maia-muted, var(--secondary)), var(--maia-foreground, var(--foreground)) 10%);
-  --userpatch-btn-color: var(--maia-foreground, var(--foreground));
-`
-  const KUMO_BUTTON_PAINT = `
-  --userpatch-button-base: var(--userpatch-btn-bg, light-dark(#fff, #27272a));
-  --userpatch-button-highlight: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 50%));
-  --userpatch-button-tint: 15%;
-  border: 1px solid color-mix(in oklch, var(--userpatch-button-base), black 10%) !important;
-  border-radius: 0.625rem !important;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklch, var(--userpatch-button-base), white var(--userpatch-button-tint)),
-    var(--userpatch-button-base)
-  ) !important;
-  color: var(--userpatch-btn-color, light-dark(#18181b, #f4f4f5)) !important;
-  box-shadow: inset 0 1px var(--userpatch-button-highlight),
-    0 1px 2px light-dark(rgb(0 0 0 / 9%), rgb(0 0 0 / 24%)) !important;
-`
-  const BUTTON_GROUP_CSS = `
-.userpatch-btn-group > :is(button, a) + :is(button, a) {
-  border-inline-start: 1px solid color-mix(in oklch, currentColor 22%, transparent) !important;
+  // src/shared/redesign-settings.js
+  const dialogId = "userpatch-settings"
+  const icons = {
+    x: [["path", { d: "m18 6-12 12M6 6l12 12" }]],
+    "chevron-down": [["path", { d: "m6 9 6 6 6-6" }]],
+    check: [["path", { d: "M20 6 9 17l-5-5" }]],
+    settings: [
+      [
+        "path",
+        {
+          d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
+        },
+      ],
+      [
+        "circle",
+        {
+          cx: 12,
+          cy: 12,
+          r: 3,
+        },
+      ],
+    ],
+  }
+  const isEnabledByDefault = (key) => storageGet(key) !== "false"
+  const syncShortNames = (enabled) => {
+    document.documentElement.toggleAttribute(
+      "data-userpatch-short-episodes",
+      enabled
+    )
+  }
+  const applyEpisodeNameSetting = (key) => {
+    syncShortNames(isEnabledByDefault(key))
+  }
+  const applyFetchLinksSetting = (key) => {
+    document.documentElement.toggleAttribute(
+      "data-userpatch-fetch-links",
+      typeof GM_xmlhttpRequest === "function" && isEnabledByDefault(key)
+    )
+  }
+  const createThemeSelect = () => {
+    const id = "userpatch-theme-options"
+    const { trigger, value } = createSelectTrigger(
+      id,
+      "Theme",
+      createLucideIcon$2("chevron-down", icons)
+    )
+    const picker = document.createElement("div")
+    picker.id = id
+    picker.className = "userpatch-season-popup userpatch-theme-picker"
+    picker.setAttribute("popover", "auto")
+    const list = document.createElement("div")
+    list.className = "userpatch-season-menu"
+    list.setAttribute("role", "listbox")
+    list.setAttribute("aria-label", "Theme")
+    list.id = `${id}-list`
+    trigger.setAttribute("aria-controls", list.id)
+    trigger.setAttribute("popovertarget", id)
+    const options = ["System", "Light", "Dark"].map((label) =>
+      createSelectOption(
+        label.toLowerCase(),
+        label,
+        createLucideIcon$2("check", icons)
+      )
+    )
+    list.append(...options)
+    picker.append(list)
+    const selectTheme = (theme) => {
+      for (const option of options) {
+        const selected = option.dataset.selectKey === theme
+        option.setAttribute("aria-selected", String(selected))
+        if (selected) {
+          value.textContent = option.firstElementChild.textContent
+          trigger.setAttribute("aria-valuetext", value.textContent)
+        }
+      }
+    }
+    const commitTheme = (option) => {
+      const theme = option.dataset.selectKey
+      selectTheme(theme)
+      storageSet(themeSettingKey, theme === "system" ? null : theme)
+      ensureSystemTheme()
+      picker.hidePopover()
+      trigger.focus()
+    }
+    selectTheme(getThemeSetting())
+    const positionPicker = () => {
+      if (CSS.supports("position-area: block-end span-inline-start")) {
+        return
+      }
+      const anchor = trigger.getBoundingClientRect()
+      const width = picker.offsetWidth
+      const height = picker.offsetHeight
+      picker.style.left = `${Math.max(8, anchor.right - width)}px`
+      picker.style.top = `${anchor.bottom + height + 12 <= innerHeight ? anchor.bottom + 4 : Math.max(8, anchor.top - height - 4)}px`
+    }
+    picker.addEventListener("beforetoggle", (event) => {
+      trigger.setAttribute("aria-expanded", String(event.newState === "open"))
+    })
+    picker.addEventListener("toggle", (event) => {
+      if (event.newState === "open") {
+        positionPicker()
+        list.querySelector('[aria-selected="true"]')?.focus()
+      }
+    })
+    trigger.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault()
+        picker.showPopover({ source: trigger })
+      }
+    })
+    list.addEventListener("click", (event) => {
+      const option = event.target.closest('[role="option"]')
+      if (option) {
+        commitTheme(option)
+      }
+    })
+    list.addEventListener("keydown", (event) => {
+      const index = options.indexOf(event.target)
+      switch (event.key) {
+        case "Enter":
+        case " ":
+          commitTheme(event.target)
+          break
+        case "ArrowUp":
+          options[Math.max(0, index - 1)].focus()
+          break
+        case "ArrowDown":
+          options[Math.min(options.length - 1, index + 1)].focus()
+          break
+        case "Home":
+          options[0].focus()
+          break
+        case "End":
+          options.at(-1).focus()
+          break
+        case "Tab":
+          picker.hidePopover()
+          trigger.focus()
+          return
+        default: {
+          if (
+            event.key.length !== 1 ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey
+          ) {
+            return
+          }
+          const next = options.find((option) =>
+            option.dataset.selectKey.startsWith(event.key.toLowerCase())
+          )
+          next?.focus()
+        }
+      }
+      event.preventDefault()
+    })
+    return {
+      trigger,
+      picker,
+    }
+  }
+  const ensureSettings = ({
+    storageKeys,
+    shortEpisodeNamesKey,
+    fetchLinksKey,
+  }) => {
+    const existing = document.getElementById(dialogId)
+    if (existing) {
+      return existing
+    }
+    const dialog = document.createElement("dialog")
+    dialog.id = dialogId
+    dialog.className = "userpatch-settings-dialog"
+    dialog.setAttribute("aria-labelledby", "userpatch-settings-title")
+    dialog.innerHTML = `
+    <div class="userpatch-settings-header">
+      <h2 id="userpatch-settings-title">Settings</h2>
+      <form method="dialog">
+        <button type="submit" class="userpatch-settings-close" aria-label="Close settings" autofocus></button>
+      </form>
+    </div>
+    <div class="userpatch-settings-fields">
+      <div class="userpatch-settings-row userpatch-settings-theme"><span>Theme</span></div>
+    </div>
+    <div class="userpatch-settings-footer">
+      <button type="button" class="userpatch-settings-button userpatch-clear-cache" aria-haspopup="dialog">Reset settings</button>
+    </div>
+  `
+    dialog
+      .querySelector(".userpatch-settings-close")
+      .append(createLucideIcon$2("x", icons))
+    const { trigger, picker } = createThemeSelect()
+    dialog.querySelector(".userpatch-settings-theme").append(trigger, picker)
+    const addSwitch = (labelText, descriptionText, key, apply) => {
+      const label = document.createElement("label")
+      label.className = "userpatch-settings-row"
+      const text = document.createElement("span")
+      text.id = `${key}-label`
+      text.textContent = labelText
+      const toggle = document.createElement("input")
+      toggle.type = "checkbox"
+      toggle.className = "userpatch-settings-switch"
+      toggle.setAttribute("role", "switch")
+      toggle.checked = isEnabledByDefault(key)
+      toggle.addEventListener("change", () => {
+        storageSet(key, String(toggle.checked))
+        apply(key)
+      })
+      if (descriptionText) {
+        const description = document.createElement("span")
+        description.id = `${key}-description`
+        description.className = "userpatch-settings-description"
+        description.textContent = descriptionText
+        const copy = document.createElement("span")
+        copy.append(text, description)
+        label.append(copy, toggle)
+        toggle.setAttribute("aria-describedby", description.id)
+      } else {
+        label.append(text, toggle)
+      }
+      toggle.setAttribute("aria-labelledby", text.id)
+      dialog.querySelector(".userpatch-settings-fields").append(label)
+    }
+    if (shortEpisodeNamesKey) {
+      addSwitch(
+        "Shorten episode filenames",
+        "",
+        shortEpisodeNamesKey,
+        applyEpisodeNameSetting
+      )
+    }
+    if (fetchLinksKey && typeof GM_xmlhttpRequest === "function") {
+      addSwitch(
+        "Show links on this page",
+        "Use Show links to see download options without leaving the title page.",
+        fetchLinksKey,
+        applyFetchLinksSetting
+      )
+    }
+    const confirmation = document.createElement("dialog")
+    confirmation.id = "userpatch-cache-confirmation"
+    confirmation.className =
+      "userpatch-settings-dialog userpatch-cache-confirmation"
+    confirmation.setAttribute("role", "alertdialog")
+    confirmation.setAttribute("aria-labelledby", "userpatch-cache-title")
+    confirmation.setAttribute("aria-describedby", "userpatch-cache-description")
+    confirmation.innerHTML = `
+    <div class="userpatch-cache-header">
+      <h2 id="userpatch-cache-title">Reset settings?</h2>
+      <p id="userpatch-cache-description">Restore default settings and clear your opened-link history, saved tabs, and filters for this site.</p>
+    </div>
+    <form method="dialog" class="userpatch-settings-footer">
+      <button class="userpatch-settings-button" type="submit" autofocus>Cancel</button>
+      <button class="userpatch-settings-button userpatch-settings-destructive" type="button">Reset settings</button>
+    </form>
+  `
+    dialog
+      .querySelector(".userpatch-clear-cache")
+      .addEventListener("click", () => {
+        confirmation.showModal()
+      })
+    confirmation
+      .querySelector(".userpatch-settings-destructive")
+      .addEventListener("click", () => {
+        for (const [name, key] of Object.entries(storageKeys)) {
+          if (name !== "seriesSeasonPrefix") {
+            storageSet(key, null)
+          }
+        }
+        for (const key of [
+          themeSettingKey,
+          shortEpisodeNamesKey,
+          fetchLinksKey,
+        ]) {
+          if (key) {
+            storageSet(key, null)
+          }
+        }
+        try {
+          if (storageKeys.seriesSeasonPrefix) {
+            for (const key of Object.keys(localStorage)) {
+              if (key.startsWith(storageKeys.seriesSeasonPrefix)) {
+                localStorage.removeItem(key)
+              }
+            }
+          }
+        } catch {}
+        location.reload()
+      })
+    document.body.append(dialog, confirmation)
+    return dialog
+  }
+  const createSettingsButton = (config, labelVisible = false) => {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = labelVisible
+      ? "userpatch-mobile-nav-item"
+      : "userpatch-settings-trigger"
+    button.setAttribute("aria-label", "Settings")
+    button.setAttribute("aria-haspopup", "dialog")
+    button.setAttribute("aria-controls", dialogId)
+    const icon = createLucideIcon$2("settings", icons)
+    if (labelVisible) {
+      const iconWrapper = document.createElement("span")
+      iconWrapper.className = "userpatch-mobile-nav-icon"
+      iconWrapper.append(icon)
+      const text = document.createElement("span")
+      text.textContent = "Settings"
+      button.append(iconWrapper, text)
+    } else {
+      button.append(icon)
+    }
+    button.addEventListener("click", () => ensureSettings(config).showModal())
+    return button
+  }
+  const removeSettings = () => {
+    document.getElementById(dialogId)?.remove()
+    document.getElementById("userpatch-cache-confirmation")?.remove()
+    delete document.documentElement.dataset.userpatchShortEpisodes
+    delete document.documentElement.dataset.userpatchFetchLinks
+  }
+  const SETTINGS_CSS = `
+${SELECT_CSS}
+html.userpatch-maia dialog.userpatch-settings-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: min(28rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 1.625rem;
+  background: var(--maia-popover);
+  color: var(--maia-popover-foreground);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--maia-foreground) 5%, transparent);
+  font-size: 0.875rem;
+}
+html.userpatch-maia .userpatch-settings-dialog[open] {
+  display: grid;
+  gap: 1.5rem;
+}
+html.userpatch-maia .userpatch-settings-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 80%);
+  backdrop-filter: blur(2px);
+}
+html.userpatch-maia .userpatch-settings-header,
+html.userpatch-maia .userpatch-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+html.userpatch-maia .userpatch-settings-header form,
+html.userpatch-maia .userpatch-settings-dialog :is(h2, p) {
+  margin: 0;
+}
+html.userpatch-maia .userpatch-settings-header h2 {
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1;
+}
+html.userpatch-maia .userpatch-settings-close,
+html.userpatch-maia .userpatch-settings-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 1.625rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+html.userpatch-maia .userpatch-settings-close {
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin-block: -0.25rem;
+  margin-inline-end: -0.25rem;
+  padding: 0;
+}
+html.userpatch-maia .userpatch-settings-close svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+html.userpatch-maia .userpatch-settings-close:hover {
+  background: var(--maia-muted);
+}
+html.userpatch-maia .userpatch-settings-description {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--maia-muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+html.userpatch-maia .userpatch-settings-fields {
+  display: grid;
+  gap: 0.75rem;
+}
+html.userpatch-maia .userpatch-settings-row {
+  min-block-size: 2.25rem;
+  font: inherit;
+  font-weight: 400;
+}
+html.userpatch-maia .userpatch-settings-row :is(span, .userpatch-settings-description),
+html.userpatch-maia .userpatch-settings-row {
+  font-size: inherit !important;
+}
+html.userpatch-maia .userpatch-settings-theme .userpatch-season-trigger {
+  inline-size: 9rem;
+  block-size: 2.25rem;
+  margin: 0;
+  anchor-name: --userpatch-theme-trigger;
+}
+html.userpatch-maia .userpatch-theme-picker {
+  position: fixed;
+  inset: 0 auto auto 0;
+  inline-size: 9rem;
+  margin: 0;
+  padding: 0;
+}
+html.userpatch-maia .userpatch-theme-picker:not(:popover-open) {
+  display: none;
+}
+@supports (position-area: block-end span-inline-start) {
+  html.userpatch-maia .userpatch-theme-picker {
+    inset: auto;
+    position-anchor: --userpatch-theme-trigger;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin-block: 0.25rem;
+  }
+}
+html.userpatch-maia .userpatch-settings-switch {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 1.5rem;
+  margin: 0 0.125rem 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--maia-input);
+  cursor: pointer;
+}
+html.userpatch-maia .userpatch-settings-switch::before {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-inline: 1px;
+  border-radius: 50%;
+  background: light-dark(var(--maia-background), var(--maia-foreground));
+  content: "";
+}
+html.userpatch-maia .userpatch-settings-switch:checked {
+  background: var(--maia-primary);
+}
+html.userpatch-maia .userpatch-settings-switch:checked::before {
+  margin-inline-start: auto;
+  background: var(--maia-primary-foreground);
+}
+html.userpatch-maia .userpatch-settings-footer {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  margin: 0;
+}
+html.userpatch-maia .userpatch-settings-button {
+  block-size: 2.25rem;
+  padding: 0 0.75rem;
+  line-height: 1;
+  border-color: var(--maia-border);
+  background: color-mix(in oklch, var(--maia-input) 30%, transparent);
+}
+html.userpatch-maia .userpatch-settings-button:hover {
+  background: color-mix(in oklch, var(--maia-input) 50%, transparent);
+}
+html.userpatch-maia .userpatch-settings-destructive {
+  border-color: transparent;
+  background: color-mix(in oklch, var(--maia-destructive) 15%, transparent);
+  color: var(--maia-destructive);
+}
+html.userpatch-maia .userpatch-settings-destructive:hover {
+  background: color-mix(in oklch, var(--maia-destructive) 25%, transparent);
+}
+html.userpatch-maia .userpatch-cache-header {
+  display: grid;
+  gap: 0.375rem;
+  text-align: center;
+}
+html.userpatch-maia .userpatch-cache-header h2 {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+html.userpatch-maia .userpatch-cache-header p {
+  color: var(--maia-muted-foreground);
+}
+@media (max-width: 39.99rem) {
+  html.userpatch-maia .userpatch-cache-confirmation {
+    max-inline-size: 20rem;
+  }
+}
+@media (min-width: 40rem) {
+  html.userpatch-maia .userpatch-settings-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+  html.userpatch-maia .userpatch-cache-header {
+    text-align: start;
+  }
+}
+html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-season-trigger)), input):focus-visible {
+  outline: 2px solid var(--maia-ring);
+  outline-offset: 2px;
 }
 `
+
+  // src/hubcloud/recover-page.js
+  const fetchLinksKey = "userpatch-hubcloud-recovery-fetch-links"
+  const isRecoveryPage = () =>
+    isHubCloudRecoveryUrl(URL.parse(location.href)) &&
+    Boolean(document.querySelector(".wrap > .bar #q")) &&
+    Boolean(document.querySelector(".wrap > #results.list + #loader"))
+  const normalizeRecoveryPage = () => {
+    const list = document.getElementById("results")
+    const root = document.documentElement
+    root.classList.add("userpatch-maia", "userpatch-hubcloud-recovery")
+    applyFetchLinksSetting(fetchLinksKey)
+    let toolbar = document.getElementById("userpatch-recovery-toolbar")
+    if (!toolbar) {
+      toolbar = document.createElement("div")
+      toolbar.id = "userpatch-recovery-toolbar"
+      const modes = document.createElement("div")
+      modes.className = "userpatch-mode-tabs"
+      modes.setAttribute("role", "group")
+      modes.setAttribute("aria-label", "Search results")
+      const indicator = document.createElement("span")
+      indicator.className = "userpatch-mode-indicator"
+      indicator.setAttribute("aria-hidden", "true")
+      modes.append(indicator)
+      const position = (button) =>
+        positionSelectionIndicator(
+          indicator,
+          modes,
+          button || modes.querySelector('[aria-pressed="true"]'),
+          "mode"
+        )
+      setupIndicatorHover(modes, position)
+      const observer = new ResizeObserver(() => position())
+      observer.observe(modes)
+      for (const [mode, label, icon] of [
+        ["archive", "Archive", "file-archive"],
+        ["episode", "Single Episode", "file-play"],
+      ]) {
+        const button = createModeTab(label, createLucideIcon(icon))
+        button.dataset.mode = mode
+        button.setAttribute("aria-controls", list.id)
+        button.addEventListener("click", () => {
+          list.dataset.mode = mode
+          normalizeRecoveryPage()
+        })
+        modes.append(button)
+      }
+      toolbar.append(modes)
+      list.before(toolbar)
+      const header = document.querySelector(".userpatch-brand-container")
+      header?.append(
+        createSettingsButton({
+          storageKeys: {},
+          fetchLinksKey,
+        })
+      )
+      document
+        .getElementById("q")
+        .setAttribute("aria-label", "Search file names")
+    }
+    for (const item of list.querySelectorAll(
+      ":scope > li.row:not([data-recovery-mode])"
+    )) {
+      const name = item.querySelector(".name")?.textContent.trim()
+      const actions = item.querySelector(".actions")
+      if (!name || !actions?.querySelector("a.open[href]")) {
+        continue
+      }
+      const episode = name.match(
+        /(?:\bS\d{1,2}[ ._-]*E|\bEpisode[ ._-]*)(\d{1,3})(?!\d)/i
+      )
+      item.dataset.recoveryMode = episode ? "episode" : "archive"
+      if (episode) {
+        item.dataset.episode = Number(episode[1])
+      }
+      const size = item.querySelector(".size-value")?.textContent.trim()
+      const details = item.querySelector(".sub")
+      details?.replaceChildren()
+      if (size && details) {
+        const sizeLabel = document.createElement("span")
+        sizeLabel.textContent = size
+        details.prepend(sizeLabel)
+        item.querySelector(".size-card")?.remove()
+      }
+      item.classList.add("userpatch-release-row")
+      actions.classList.add("userpatch-release-actions")
+      item.append(actions)
+      addFetchLinks(item, actions)
+      if (actions.querySelector(".userpatch-fetch-group")) {
+        actions
+          .querySelector(".copy")
+          ?.classList.add("userpatch-fetch-original")
+      }
+    }
+    const episodes = [
+      ...list.querySelectorAll('[data-recovery-mode="episode"]'),
+    ]
+    const sortedEpisodes = episodes.toSorted(
+      (a, b) => Number(a.dataset.episode) - Number(b.dataset.episode)
+    )
+    if (sortedEpisodes.some((item, index) => item !== episodes[index])) {
+      list.append(...sortedEpisodes)
+    }
+    const modes = toolbar.firstElementChild
+    const hasArchive = Boolean(
+      list.querySelector('[data-recovery-mode="archive"]')
+    )
+    const hasEpisodes = Boolean(
+      list.querySelector('[data-recovery-mode="episode"]')
+    )
+    modes.hidden = !(hasArchive && hasEpisodes)
+    if (list.dataset.mode !== "episode" && hasArchive) {
+      list.dataset.mode = "archive"
+    } else if (!hasArchive || !hasEpisodes) {
+      list.dataset.mode = hasEpisodes ? "episode" : "archive"
+    }
+    for (const button of modes.querySelectorAll("button")) {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.mode === list.dataset.mode)
+      )
+    }
+    positionSelectionIndicator(
+      modes.querySelector(".userpatch-mode-indicator"),
+      modes,
+      modes.querySelector('[aria-pressed="true"]'),
+      "mode"
+    )
+    return true
+  }
+  const RECOVERY_CSS = `
+${fetchLinksCss(CONFIG.mobileLayoutBreakpointRem)}
+${modeTabsCss(CONFIG.mobileLayoutBreakpointRem)}
+${SETTINGS_CSS}
+html.userpatch-hubcloud-recovery {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --maia-background: var(--background);
+  --maia-card: var(--card);
+  --maia-foreground: var(--foreground);
+  --maia-muted: var(--secondary);
+  --maia-muted-foreground: var(--muted-foreground);
+  --maia-popover: var(--card);
+  --maia-popover-foreground: var(--card-foreground);
+  --maia-border: var(--border);
+  --maia-primary: var(--primary);
+  --maia-primary-foreground: var(--primary-foreground);
+  --maia-input: var(--secondary);
+  --maia-accent: var(--secondary);
+  --maia-ring: var(--muted-foreground);
+  --maia-destructive: light-dark(#a51029, #ff9ca5);
+}
+html.userpatch-hubcloud-recovery body {
+  padding: 0;
+}
+html.userpatch-hubcloud-recovery #userpatch-hubcloud-header {
+  padding-block: 1rem !important;
+}
+html.userpatch-hubcloud-recovery body > .wrap {
+  max-inline-size: 42rem;
+  margin: 0 auto;
+  padding: 0 1rem 1rem;
+}
+html.userpatch-hubcloud-recovery :is(.userpatch-mode-tab > span, dialog.userpatch-settings-dialog) {
+  font-size: 1rem !important;
+}
+html.userpatch-hubcloud-recovery .userpatch-settings-dialog :is(.userpatch-settings-header h2, .userpatch-cache-header h2) {
+  font-weight: 500 !important;
+}
+html.userpatch-hubcloud-recovery .userpatch-cache-confirmation .userpatch-cache-header h2 {
+  font-size: 1.125rem !important;
+}
+html.userpatch-hubcloud-recovery .userpatch-settings-dialog .userpatch-settings-theme .userpatch-season-trigger,
+html.userpatch-hubcloud-recovery .userpatch-theme-picker .userpatch-season-option {
+  font-size: 1rem !important;
+}
+html.userpatch-hubcloud-recovery :is(#q, .actions .open, .actions .copy) {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+}
+html.userpatch-hubcloud-recovery :is(.bar:has(> #q[readonly]), #meta, #end-mark),
+html.userpatch-hubcloud-recovery .userpatch-mode-tabs[hidden] {
+  display: none !important;
+}
+html.userpatch-hubcloud-recovery :is(#hint, #loader, .sub) {
+  color: var(--muted-foreground) !important;
+}
+html.userpatch-hubcloud-recovery #userpatch-recovery-toolbar {
+  display: flex;
+  justify-content: center;
+  margin-block: 0 0.75rem;
+}
+html.userpatch-hubcloud-recovery #results {
+  display: grid;
+}
+html.userpatch-hubcloud-recovery #results:has(> li.row) {
+  border-block-start: 1px solid var(--border);
+}
+html.userpatch-hubcloud-recovery #results[data-mode="archive"] > [data-recovery-mode="episode"],
+html.userpatch-hubcloud-recovery #results[data-mode="episode"] > [data-recovery-mode="archive"] {
+  display: none !important;
+}
+html.userpatch-hubcloud-recovery #results > li.row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.75rem;
+  row-gap: 0;
+  margin: 0;
+  padding: 1rem 0;
+  border: 0;
+  border-block-end: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+html.userpatch-hubcloud-recovery #results .name {
+  font-weight: 400;
+  color: var(--foreground);
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+html.userpatch-hubcloud-recovery #results .sub {
+  margin-block-start: 0.25rem;
+}
+html.userpatch-hubcloud-recovery #results .actions {
+  margin: 0;
+  flex-wrap: wrap;
+}
+html.userpatch-hubcloud-recovery #results .url {
+  display: none;
+}
+/* Match the compact Show Links controls instead of the full-width HubCloud
+   download buttons that share the underlying button-group classes. */
+html.userpatch-hubcloud-recovery #results :is(.userpatch-fetch-group, .userpatch-fetch-output .userpatch-btn-group) {
+  inline-size: auto !important;
+  min-block-size: 0 !important;
+  margin: 0 !important;
+}
+html.userpatch-hubcloud-recovery #results .userpatch-fetch-output .userpatch-btn-group > :is(a, button) {
+  min-block-size: var(--userpatch-fetch-control-inner-size) !important;
+  padding: 0.25rem 0.75rem !important;
+  gap: 0.375rem !important;
+  inline-size: auto !important;
+}
+html.userpatch-hubcloud-recovery #results .userpatch-fetch-output .userpatch-btn-group > .userpatch-copy-btn {
+  flex: 0 0 var(--userpatch-fetch-control-inner-size) !important;
+  padding-inline: 0 !important;
+  border-inline-start: 1px solid color-mix(in oklch, currentColor 22%, transparent) !important;
+}
+html.userpatch-hubcloud-recovery #results :is(.userpatch-fetch-group, .userpatch-fetch-output) svg {
+  inline-size: var(--userpatch-fetch-label-size) !important;
+  block-size: var(--userpatch-fetch-label-size) !important;
+}
+html.userpatch-hubcloud-recovery #results .userpatch-fetch-group > .userpatch-fetch-more svg {
+  inline-size: calc(var(--userpatch-fetch-label-size) + 0.25rem) !important;
+  block-size: calc(var(--userpatch-fetch-label-size) + 0.25rem) !important;
+}
+html.userpatch-hubcloud-recovery .userpatch-settings-trigger {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+html.userpatch-hubcloud-recovery .userpatch-settings-trigger:hover {
+  background: var(--secondary);
+}
+html.userpatch-hubcloud-recovery .userpatch-settings-trigger svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+@media (max-width: ${CONFIG.mobileLayoutBreakpointRem}rem) {
+  html.userpatch-hubcloud-recovery #results > li.row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.625rem;
+  }
+  html.userpatch-hubcloud-recovery #results .userpatch-fetch-output .userpatch-btn-group {
+    inline-size: 100% !important;
+  }
+}
+`
+
+  // src/shared/cloudflare.js
+  const isCloudflareChallenge = () => {
+    try {
+      return (
+        /just a moment|attention required|checking your browser/i.test(
+          document.title || ""
+        ) ||
+        Boolean(
+          document.querySelector(
+            "#challenge-running, #cf-challenge-running, #challenge-form, .cf-turnstile, [name='cf-turnstile-response'], script[src*='/cdn-cgi/challenge-platform/']"
+          )
+        )
+      )
+    } catch {
+      return true
+    }
+  }
+
+  // src/shared/styles.js
+  let maiaStyles = null
+  const initMaiaStyles = (context) => {
+    maiaStyles = context
+  }
+  const MAIA_CLASS = "userpatch-maia"
+  const FONT_STYLESHEET_URL =
+    "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css"
+  const ensureStyles$1 = () => {
+    try {
+      if (isCloudflareChallenge() || !maiaStyles.siteSignature()) {
+        return false
+      }
+      const styleTarget = document.head || document.documentElement
+      if (!styleTarget) {
+        return false
+      }
+      if (maiaStyles.preInject) {
+        maiaStyles.preInject()
+      }
+      const theme = ensureSystemTheme()
+      if (!document.getElementById(maiaStyles.fontStyleId)) {
+        const fontStylesheet = document.createElement("link")
+        fontStylesheet.id = maiaStyles.fontStyleId
+        fontStylesheet.rel = "stylesheet"
+        fontStylesheet.href = FONT_STYLESHEET_URL
+        fontStylesheet.crossOrigin = "anonymous"
+        styleTarget.append(fontStylesheet)
+      }
+      if (document.head) {
+        const ensureManagedMeta = (id, name, content) => {
+          let meta = document.getElementById(id)
+          if (!meta) {
+            meta = document.querySelector(`meta[name="${name}"]`)
+            if (meta) {
+              meta.dataset.originalId = meta.id
+              meta.id = id
+              meta.dataset.originalContent = meta.content || ""
+            } else {
+              meta = document.createElement("meta")
+              meta.id = id
+              meta.name = name
+              document.head.append(meta)
+            }
+          }
+          meta.content = content
+        }
+        ensureManagedMeta(
+          maiaStyles.colorSchemeMetaId,
+          "color-scheme",
+          "light dark"
+        )
+        ensureManagedMeta(
+          maiaStyles.themeColorMetaId,
+          "theme-color",
+          theme === "dark" ? maiaStyles.themeColor : "#ffffff"
+        )
+        const viewportMeta = document.querySelector('meta[name="viewport"]')
+        if (viewportMeta) {
+          const current = viewportMeta.content || ""
+          const tokens = current
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean)
+          const missing = [
+            "viewport-fit=cover",
+            "interactive-widget=resizes-content",
+          ].filter((token) => !tokens.includes(token))
+          if (missing.length) {
+            if (viewportMeta.dataset.originalContent === undefined) {
+              viewportMeta.dataset.originalContent = current
+            }
+            viewportMeta.content = [...tokens, ...missing].join(", ")
+          }
+        }
+      }
+      const existingStyle = document.getElementById(maiaStyles.styleId)
+      if (existingStyle) {
+        if (existingStyle.textContent !== maiaStyles.css) {
+          existingStyle.textContent = maiaStyles.css
+        }
+        document.documentElement.classList.add(MAIA_CLASS)
+        return true
+      }
+      const style = document.createElement("style")
+      style.id = maiaStyles.styleId
+      style.textContent = maiaStyles.css
+      styleTarget.append(style)
+      document.documentElement.classList.add(MAIA_CLASS)
+      return true
+    } catch {
+      return false
+    }
+  }
 
   // src/hubcloud/css.js
   const REDESIGN_CSS = `
 ${BUTTON_GROUP_CSS}
+${RECOVERY_CSS}
 :root {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -3551,7 +6287,7 @@ a#android_launch,
   color: var(--foreground) !important;
   font-size: 16px !important;
   font-weight: 400 !important;
-  line-height: ${CONFIG.filenameLineHeight} !important;
+  line-height: ${CONFIG$1.filenameLineHeight} !important;
   overflow-wrap: break-word !important;
   word-break: normal !important;
   text-wrap: pretty !important;
@@ -4091,13 +6827,11 @@ a.btn svg,
   display: inline-block !important;
 }
 
-a.btn.btn-danger,
-a.btn.btn-primary,
-a.btn.btn-secondary,
-a.btn.btn-info,
-a.btn.btn-warning,
-a.btn.btn-dark,
-a.btn.btn-success {
+/* Strip source gradients on generic links without overriding the primary
+   action on templates that retain their original Bootstrap button classes. */
+a.btn:where(:not(#download, #button1, .${DIRECT_DOWNLOAD_BUTTON_CLASS})):is(
+  .btn-danger, .btn-primary, .btn-secondary, .btn-info, .btn-warning, .btn-dark, .btn-success
+) {
   background-image: none !important;
 }
 
@@ -4168,7 +6902,7 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
   font-family: var(--font-sans) !important;
   font-size: 16px !important;
   font-weight: 400 !important;
-  line-height: ${CONFIG.filenameLineHeight} !important;
+  line-height: ${CONFIG$1.filenameLineHeight} !important;
   color: var(--foreground) !important;
   margin: 0 0 0.5rem 0 !important;
   overflow-wrap: break-word !important;
@@ -4330,7 +7064,7 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
   font-size: 16px !important;
   font-weight: 400 !important;
   color: var(--foreground) !important;
-  line-height: ${CONFIG.filenameLineHeight} !important;
+  line-height: ${CONFIG$1.filenameLineHeight} !important;
   overflow-wrap: break-word !important;
   word-break: normal !important;
   text-wrap: pretty !important;
@@ -4432,6 +7166,7 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
   display: flex !important;
   justify-content: flex-end !important;
   align-items: center !important;
+  gap: 0;
   width: 100% !important;
   margin: 0.5rem 0 !important;
   padding: 0 !important;
@@ -4442,8 +7177,8 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 2rem !important;
-  height: 2rem !important;
+  width: 2.75rem !important;
+  height: 2.75rem !important;
   min-height: unset !important;
   padding: 0 !important;
   background: transparent !important;
@@ -4459,6 +7194,21 @@ button.btn:not(.${COPY_BUTTON_CLASS}):not(.${DIRECT_DOWNLOAD_BUTTON_CLASS}):not(
     color 120ms ease,
     background-color 120ms ease,
     transform 100ms var(--ease-out) !important;
+}
+
+#${GUIDE_ROW_ID}[aria-busy="true"] ~ .${BUTTON_GROUP_CLASS} {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userpatch-mirror-guide-trigger .userpatch-spinner {
+    animation: none !important;
+  }
+}
+
+.userpatch-mirror-guide-trigger:disabled {
+  opacity: 0.6;
+  cursor: wait !important;
 }
 
 .userpatch-mirror-guide-trigger::before {
@@ -4832,27 +7582,28 @@ ${systemThemeCss()}
   // src/hubcloud/site-header.js
   const ensureThemeMetadata = () => {
     const theme = ensureSystemTheme()
-    let colorSchemeMeta = document.getElementById(COLOR_SCHEME_META_ID)
+    let colorSchemeMeta = document.getElementById(COLOR_SCHEME_META_ID$1)
     if (!colorSchemeMeta) {
       colorSchemeMeta = document.createElement("meta")
-      colorSchemeMeta.id = COLOR_SCHEME_META_ID
+      colorSchemeMeta.id = COLOR_SCHEME_META_ID$1
       colorSchemeMeta.name = "color-scheme"
       document.head?.append(colorSchemeMeta)
     }
     colorSchemeMeta.content = "light dark"
-    let themeColorMeta = document.getElementById(THEME_COLOR_META_ID)
+    let themeColorMeta = document.getElementById(THEME_COLOR_META_ID$1)
     if (!themeColorMeta) {
       themeColorMeta = document.createElement("meta")
-      themeColorMeta.id = THEME_COLOR_META_ID
+      themeColorMeta.id = THEME_COLOR_META_ID$1
       themeColorMeta.name = "theme-color"
       document.head?.append(themeColorMeta)
     }
-    themeColorMeta.content = theme === "dark" ? CONFIG.themeColor : "#ffffff"
+    themeColorMeta.content = theme === "dark" ? CONFIG$1.themeColor : "#ffffff"
   }
   const ensureFavicon = () => {
     try {
       const logoUri =
-        getGeneratedPage() === "HubCDN"
+        getGeneratedPage() === "HubCDN" ||
+        /^(?:www\.)?hubcdn\.[a-z]+$/i.test(location.hostname)
           ? HUBCDN_LOGO_DATA_URI
           : HUBCLOUD_LOGO_DATA_URI
       const head = document.head || document.documentElement
@@ -4864,7 +7615,11 @@ ${systemThemeCss()}
       )
       let hasValidIcon = false
       for (const el of existingIcons) {
-        if (el.getAttribute("href") === logoUri) {
+        if (
+          el.getAttribute("href") === logoUri &&
+          el.rel === "icon" &&
+          !hasValidIcon
+        ) {
           hasValidIcon = true
         } else {
           el.remove()
@@ -4876,17 +7631,12 @@ ${systemThemeCss()}
         link.type = "image/svg+xml"
         link.href = logoUri
         head.append(link)
-        const shortcut = document.createElement("link")
-        shortcut.rel = "shortcut icon"
-        shortcut.type = "image/png"
-        shortcut.href = logoUri
-        head.append(shortcut)
       }
     } catch {}
   }
   const ensureStyles = () => {
     try {
-      if (!document.body || isCloudflareChallenge()) {
+      if (!document.body || isCloudflareChallenge$1()) {
         return false
       }
       const styleTarget = document.head || document.documentElement
@@ -4897,17 +7647,19 @@ ${systemThemeCss()}
         const googleFont = document.createElement("link")
         googleFont.id = GOOGLE_FONT_STYLE_ID
         googleFont.rel = "stylesheet"
-        googleFont.href = CONFIG.googleFontUrl
+        googleFont.href = isRecoveryPage()
+          ? FONT_STYLESHEET_URL
+          : CONFIG$1.googleFontUrl
         styleTarget.append(googleFont)
       }
       ensureThemeMetadata()
       ensureFavicon()
-      const existingStyle = document.getElementById(STYLE_ID)
+      const existingStyle = document.getElementById(STYLE_ID$1)
       if (existingStyle) {
         return true
       }
       const style = document.createElement("style")
-      style.id = STYLE_ID
+      style.id = STYLE_ID$1
       style.textContent = REDESIGN_CSS
       styleTarget.append(style)
       return true
@@ -4919,7 +7671,7 @@ ${systemThemeCss()}
     if (!document.body) {
       return
     }
-    const provider = getGeneratedPage() || CONFIG.brandName
+    const provider = getGeneratedPage() || CONFIG$1.brandName
     const logoUri =
       provider === "HubCDN" ? HUBCDN_LOGO_DATA_URI : HUBCLOUD_LOGO_DATA_URI
     const existing = document.getElementById(HEADER_ID)
@@ -4943,8 +7695,8 @@ ${systemThemeCss()}
     logo.className = "userpatch-brand-logo"
     logo.src = logoUri
     logo.alt = ""
-    logo.width = CONFIG.logoWidth
-    logo.height = CONFIG.logoHeight
+    logo.width = CONFIG$1.logoWidth
+    logo.height = CONFIG$1.logoHeight
     const name = document.createElement("span")
     name.className = "userpatch-brand-name"
     name.textContent = provider
@@ -4960,6 +7712,9 @@ ${systemThemeCss()}
         return
       }
       ensureHeader()
+      if (isRecoveryPage()) {
+        return normalizeRecoveryPage()
+      }
       const generatedProvider = getGeneratedPage()
       if (generatedProvider) {
         return normalizeGeneratedPage()
@@ -4967,6 +7722,9 @@ ${systemThemeCss()}
       if (isHubCloudPackPage()) {
         normalizePackPage()
         return true
+      }
+      if (document.querySelector("input#ilink[readonly]")) {
+        document.dispatchEvent(new Event("userpatch-before-hubcloud-cleanup"))
       }
       normalizeFileDetails()
       enableInlineLinks()
@@ -4984,7 +7742,7 @@ ${systemThemeCss()}
     let detectionTimeout = 0
     const observer = new MutationObserver(() => processMutations())
     const processMutations = () => {
-      if (isCloudflareChallenge()) {
+      if (isCloudflareChallenge$1()) {
         dismissPageLoader(true)
         return
       }
@@ -4997,7 +7755,7 @@ ${systemThemeCss()}
         return
       }
       if (!active) {
-        if (!hasHubCloudDomSignatures()) {
+        if (!isRecoveryPage() && !hasHubCloudDomSignatures()) {
           return
         }
         showInitialPageLoader(() => document.documentElement)
@@ -5020,7 +7778,7 @@ ${systemThemeCss()}
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["href", "onclick", "class", "id"],
+        attributeFilter: ["href", "rel", "onclick", "class", "id"],
       })
       if (!active) {
         window.clearTimeout(detectionTimeout)

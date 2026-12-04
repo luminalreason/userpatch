@@ -107,6 +107,12 @@ export const ensureMobileNavigation = () => {
     const item = document.createElement(isAction ? "button" : "a")
     item.className = "userpatch-mobile-nav-item"
     item.setAttribute("aria-label", label)
+    if (
+      destination === "search" &&
+      location.pathname === CONFIG.searchPagePath
+    ) {
+      item.setAttribute("aria-current", "page")
+    }
     if (isAction) {
       item.type = "button"
       if (destination === "menu") {

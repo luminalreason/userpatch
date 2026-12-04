@@ -424,6 +424,12 @@ html.userpatch-maia .userpatch-settings-fields {
 }
 html.userpatch-maia .userpatch-settings-row {
   min-block-size: 2.25rem;
+  font: inherit;
+  font-weight: 400;
+}
+html.userpatch-maia .userpatch-settings-row :is(span, .userpatch-settings-description),
+html.userpatch-maia .userpatch-settings-row {
+  font-size: inherit !important;
 }
 html.userpatch-maia .userpatch-settings-theme .userpatch-season-trigger {
   inline-size: 9rem;

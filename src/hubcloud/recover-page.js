@@ -143,7 +143,6 @@ ${fetchLinksCss(HDHUB4U_CONFIG.mobileLayoutBreakpointRem)}
 ${modeTabsCss(HDHUB4U_CONFIG.mobileLayoutBreakpointRem)}
 ${SETTINGS_CSS}
 html.userpatch-hubcloud-recovery {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --maia-background: var(--background);
   --maia-card: var(--card);
   --maia-foreground: var(--foreground);

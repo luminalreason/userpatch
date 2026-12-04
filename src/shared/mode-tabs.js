@@ -92,14 +92,14 @@ html.userpatch-maia .userpatch-quality-tab {
   z-index: 2;
   display: inline-flex;
   margin: 0;
-  block-size: 2.25rem !important;
-  min-block-size: 2.25rem !important;
-  max-block-size: 2.25rem !important;
+  block-size: 2.5rem !important;
+  min-block-size: 2.5rem !important;
+  max-block-size: 2.5rem !important;
   box-sizing: border-box !important;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
+  gap: 4px !important;
   padding: 0 0.875rem !important;
   border: 0 !important;
   border-radius: 0.75rem !important;
@@ -108,6 +108,7 @@ html.userpatch-maia .userpatch-quality-tab {
   font: inherit;
   font-size: 0.875rem !important;
   font-weight: 500 !important;
+  letter-spacing: normal !important;
   line-height: 1 !important;
   white-space: nowrap !important;
   cursor: pointer;
@@ -152,8 +153,8 @@ html.userpatch-maia .userpatch-quality-indicator {
 }
 
 html.userpatch-maia .userpatch-mode-indicator {
-  background: var(--maia-selection-bg, color-mix(in oklch, var(--maia-foreground) 9%, transparent));
-  box-shadow: var(--maia-selection-shadow, inset 0 1px 2px color-mix(in oklch, var(--maia-foreground) 12%, transparent));
+  background: var(--maia-selection-bg, rgb(255 255 255 / 0.15));
+  box-shadow: var(--maia-selection-shadow, inset 0 1px 2px rgb(255 255 255 / 0.12));
   transform: translate3d(
       var(--userpatch-mode-x, 0px),
       var(--userpatch-mode-y, 0px),
@@ -224,11 +225,6 @@ html.userpatch-maia .userpatch-quality-tab:disabled {
   cursor: not-allowed;
 }
 
-html.userpatch-maia .userpatch-quality-tab {
-  font-weight: 600 !important;
-  letter-spacing: 0.02em;
-}
-
 html.userpatch-maia .userpatch-quality-tab img {
   display: block;
   inline-size: auto;
@@ -246,15 +242,6 @@ html.userpatch-maia .userpatch-quality-tab:disabled img {
     max-inline-size: 100%;
     margin-inline: auto;
   }
-
-  html.userpatch-maia .userpatch-mode-tab,
-  html.userpatch-maia .userpatch-quality-tab {
-    flex: none;
-    block-size: 2.5rem !important;
-    min-block-size: 2.5rem !important;
-    max-block-size: 2.5rem !important;
-  }
-
 }
 @media (prefers-reduced-motion: reduce) {
   html.userpatch-maia :is(.userpatch-mode-tab, .userpatch-mode-indicator) {

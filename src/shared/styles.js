@@ -1,22 +1,24 @@
 // Interface:
-// Exports: initMaiaStyles, MAIA_CLASS, FONT_STYLESHEET_URL, ensureStyles
+// Exports: initMaiaStyles, MAIA_CLASS, ensureStyles
 // Options: initMaiaStyles receives the site's context once — styleId, fontStyleId, colorSchemeMetaId, themeColorMetaId, themeColor, css (the site's MAIA_CSS), siteSignature predicate, and an optional preInject hook (4K-HDHub's system theme sync).
 // Invariants: managed meta adopt/restore; the signature gate runs before any style install.
 // Error modes: returns false (no styles) when the signature fails or DOM access throws.
 
 import { isCloudflareChallenge } from "./cloudflare.js"
 import { ensureSystemTheme } from "./system-theme.js"
+import {
+  FONT_STYLESHEET_URL,
+  normalizeInlineFonts,
+  TYPOGRAPHY_CSS,
+} from "./typography.js"
 
 let maiaStyles = null
 
 export const initMaiaStyles = (context) => {
-  maiaStyles = context
+  maiaStyles = { ...context, css: context.css + TYPOGRAPHY_CSS }
 }
 
 export const MAIA_CLASS = "userpatch-maia"
-
-export const FONT_STYLESHEET_URL =
-  "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css"
 
 export const ensureStyles = () => {
   try {
@@ -32,6 +34,7 @@ export const ensureStyles = () => {
       maiaStyles.preInject()
     }
     const theme = ensureSystemTheme()
+    normalizeInlineFonts()
 
     if (!document.getElementById(maiaStyles.fontStyleId)) {
       const fontStylesheet = document.createElement("link")

@@ -1,11 +1,15 @@
 import { getGeneratedPage } from "../shared/generated-page.js"
 import { HUBCDN_LOGO_DATA_URI } from "../shared/provider-logos.js"
-import { FONT_STYLESHEET_URL } from "../shared/styles.js"
 import { ensureSystemTheme } from "../shared/system-theme.js"
+import {
+  FONT_STYLESHEET_URL,
+  normalizeInlineFonts,
+  TYPOGRAPHY_CSS,
+} from "../shared/typography.js"
 import {
   COLOR_SCHEME_META_ID,
   CONFIG,
-  GOOGLE_FONT_STYLE_ID,
+  FONT_STYLE_ID,
   HEADER_ID,
   STYLE_ID,
   THEME_COLOR_META_ID,
@@ -13,7 +17,6 @@ import {
 import { REDESIGN_CSS } from "./css.js"
 import { isCloudflareChallenge } from "./detect.js"
 import { HUBCLOUD_LOGO_DATA_URI } from "./icons.js"
-import { isRecoveryPage } from "./recover-page.js"
 
 export const ensureThemeMetadata = () => {
   const theme = ensureSystemTheme()
@@ -83,16 +86,17 @@ export const ensureStyles = () => {
       return false
     }
 
-    if (!document.getElementById(GOOGLE_FONT_STYLE_ID)) {
-      const googleFont = document.createElement("link")
-      googleFont.id = GOOGLE_FONT_STYLE_ID
-      googleFont.rel = "stylesheet"
-      googleFont.href = isRecoveryPage()
-        ? FONT_STYLESHEET_URL
-        : CONFIG.googleFontUrl
-      styleTarget.append(googleFont)
+    if (!document.getElementById(FONT_STYLE_ID)) {
+      const font = document.createElement("link")
+      font.id = FONT_STYLE_ID
+      font.rel = "stylesheet"
+      font.href = FONT_STYLESHEET_URL
+      font.crossOrigin = "anonymous"
+      styleTarget.append(font)
     }
 
+    document.documentElement.classList.add("userpatch-hubcloud-typography")
+    normalizeInlineFonts()
     ensureThemeMetadata()
     ensureFavicon()
 
@@ -103,7 +107,7 @@ export const ensureStyles = () => {
 
     const style = document.createElement("style")
     style.id = STYLE_ID
-    style.textContent = REDESIGN_CSS
+    style.textContent = REDESIGN_CSS + TYPOGRAPHY_CSS
     styleTarget.append(style)
     return true
   } catch {

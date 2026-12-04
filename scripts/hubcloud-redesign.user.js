@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HubCloud Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.0
+// @version      0.6.1
 // @description  A system-themed interface with clearer download choices, link sharing, copy controls, and a guide to compare download mirrors.
 // @author       luminalreason
 // @match        *://*/*
@@ -200,11 +200,9 @@
     filenameLineHeight: 1.45,
     logoWidth: 38,
     logoHeight: 38,
-    googleFontUrl:
-      "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
   })
   const STYLE_ID$1 = "userpatch-hubcloud-redesign-style"
-  const GOOGLE_FONT_STYLE_ID = "userpatch-hubcloud-google-font"
+  const FONT_STYLE_ID$1 = "userpatch-hubcloud-font"
   const COLOR_SCHEME_META_ID$1 = "userpatch-hubcloud-color-scheme"
   const THEME_COLOR_META_ID$1 = "userpatch-hubcloud-theme-color"
   const HEADER_ID = "userpatch-hubcloud-header"
@@ -1081,7 +1079,7 @@
   }
 
   // src/hubcloud/detect.js
-  const isCloudflareChallenge$1 = () => {
+  const isCloudflareChallenge = () => {
     try {
       return (
         location.pathname.startsWith("/cdn-cgi/challenge-platform/") ||
@@ -3850,8 +3848,6 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button 
   color: inherit !important;
   box-shadow: none !important;
   font: inherit;
-  /* The host may only load its regular face, even when CSS requests 500. */
-  font-family: system-ui, sans-serif !important;
   font-weight: 500;
   line-height: 1.25rem;
   cursor: pointer;
@@ -3900,7 +3896,8 @@ html.userpatch-maia .userpatch-fetch-group > .userpatch-fetch-more svg {
 html.userpatch-maia[data-userpatch-fetch-links] :is(.userpatch-fetch-group, .userpatch-fetch-output) .userpatch-btn-label {
   font-size: var(--userpatch-fetch-label-size) !important;
   font-weight: 500 !important;
-  font-family: inherit !important;
+  /* Both the trigger and the server links need a real medium face. */
+  font-family: var(--userpatch-font-sans) !important;
   line-height: 1.25;
   text-box: trim-both cap alphabetic;
 }
@@ -3933,7 +3930,6 @@ html.userpatch-maia .userpatch-fetch-menu {
   position: fixed;
   inset: auto;
   inline-size: max-content;
-  min-inline-size: 9rem;
   max-inline-size: calc(100vw - 1rem);
   max-block-size: calc(100dvh - 1rem);
   overflow: auto;
@@ -3967,7 +3963,7 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu .userpatch
   min-block-size: calc(var(--userpatch-fetch-control-inner-size) + 2px);
   padding: 0.375rem 0.75rem;
   font: inherit;
-  font-family: system-ui, sans-serif !important;
+  font-family: var(--userpatch-font-sans) !important;
   font-size: 0.875rem !important;
   font-weight: 400 !important;
   line-height: 1.35;
@@ -4152,14 +4148,14 @@ html.userpatch-maia .userpatch-quality-tab {
   z-index: 2;
   display: inline-flex;
   margin: 0;
-  block-size: 2.25rem !important;
-  min-block-size: 2.25rem !important;
-  max-block-size: 2.25rem !important;
+  block-size: 2.5rem !important;
+  min-block-size: 2.5rem !important;
+  max-block-size: 2.5rem !important;
   box-sizing: border-box !important;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
+  gap: 4px !important;
   padding: 0 0.875rem !important;
   border: 0 !important;
   border-radius: 0.75rem !important;
@@ -4168,6 +4164,7 @@ html.userpatch-maia .userpatch-quality-tab {
   font: inherit;
   font-size: 0.875rem !important;
   font-weight: 500 !important;
+  letter-spacing: normal !important;
   line-height: 1 !important;
   white-space: nowrap !important;
   cursor: pointer;
@@ -4212,8 +4209,8 @@ html.userpatch-maia .userpatch-quality-indicator {
 }
 
 html.userpatch-maia .userpatch-mode-indicator {
-  background: var(--maia-selection-bg, color-mix(in oklch, var(--maia-foreground) 9%, transparent));
-  box-shadow: var(--maia-selection-shadow, inset 0 1px 2px color-mix(in oklch, var(--maia-foreground) 12%, transparent));
+  background: var(--maia-selection-bg, rgb(255 255 255 / 0.15));
+  box-shadow: var(--maia-selection-shadow, inset 0 1px 2px rgb(255 255 255 / 0.12));
   transform: translate3d(
       var(--userpatch-mode-x, 0px),
       var(--userpatch-mode-y, 0px),
@@ -4284,11 +4281,6 @@ html.userpatch-maia .userpatch-quality-tab:disabled {
   cursor: not-allowed;
 }
 
-html.userpatch-maia .userpatch-quality-tab {
-  font-weight: 600 !important;
-  letter-spacing: 0.02em;
-}
-
 html.userpatch-maia .userpatch-quality-tab img {
   display: block;
   inline-size: auto;
@@ -4306,15 +4298,6 @@ html.userpatch-maia .userpatch-quality-tab:disabled img {
     max-inline-size: 100%;
     margin-inline: auto;
   }
-
-  html.userpatch-maia .userpatch-mode-tab,
-  html.userpatch-maia .userpatch-quality-tab {
-    flex: none;
-    block-size: 2.5rem !important;
-    min-block-size: 2.5rem !important;
-    max-block-size: 2.5rem !important;
-  }
-
 }
 @media (prefers-reduced-motion: reduce) {
   html.userpatch-maia :is(.userpatch-mode-tab, .userpatch-mode-indicator) {
@@ -5408,6 +5391,7 @@ html.userpatch-maia .userpatch-settings-theme .userpatch-season-trigger {
   inline-size: 9rem;
   block-size: 2.25rem;
   margin: 0;
+  font-size: inherit !important;
   anchor-name: --userpatch-theme-trigger;
 }
 html.userpatch-maia .userpatch-theme-picker {
@@ -5648,7 +5632,6 @@ ${fetchLinksCss(CONFIG.mobileLayoutBreakpointRem)}
 ${modeTabsCss(CONFIG.mobileLayoutBreakpointRem)}
 ${SETTINGS_CSS}
 html.userpatch-hubcloud-recovery {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --maia-background: var(--background);
   --maia-card: var(--card);
   --maia-foreground: var(--foreground);
@@ -5801,118 +5784,33 @@ html.userpatch-hubcloud-recovery .userpatch-settings-trigger svg {
 }
 `
 
-  // src/shared/cloudflare.js
-  const isCloudflareChallenge = () => {
-    try {
-      return (
-        /just a moment|attention required|checking your browser/i.test(
-          document.title || ""
-        ) ||
-        Boolean(
-          document.querySelector(
-            "#challenge-running, #cf-challenge-running, #challenge-form, .cf-turnstile, [name='cf-turnstile-response'], script[src*='/cdn-cgi/challenge-platform/']"
-          )
-        )
-      )
-    } catch {
-      return true
-    }
-  }
-
-  // src/shared/styles.js
-  let maiaStyles = null
-  const initMaiaStyles = (context) => {
-    maiaStyles = context
-  }
-  const MAIA_CLASS = "userpatch-maia"
+  // src/shared/typography.js
   const FONT_STYLESHEET_URL =
     "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css"
-  const ensureStyles$1 = () => {
-    try {
-      if (isCloudflareChallenge() || !maiaStyles.siteSignature()) {
-        return false
+  const iconSelectors =
+    "svg, svg *, .material-icons, .material-symbols-outlined, .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .dashicons, .genericon, .glyphicon"
+  const textElements = `:not(:where(${iconSelectors}))`
+  const normalizeInlineFonts = () => {
+    for (const element of document.body.querySelectorAll(
+      `[style*="font" i]${textElements}`
+    )) {
+      if (element.style?.getPropertyPriority("font-family") === "important") {
+        element.style.removeProperty("font-family")
       }
-      const styleTarget = document.head || document.documentElement
-      if (!styleTarget) {
-        return false
-      }
-      if (maiaStyles.preInject) {
-        maiaStyles.preInject()
-      }
-      const theme = ensureSystemTheme()
-      if (!document.getElementById(maiaStyles.fontStyleId)) {
-        const fontStylesheet = document.createElement("link")
-        fontStylesheet.id = maiaStyles.fontStyleId
-        fontStylesheet.rel = "stylesheet"
-        fontStylesheet.href = FONT_STYLESHEET_URL
-        fontStylesheet.crossOrigin = "anonymous"
-        styleTarget.append(fontStylesheet)
-      }
-      if (document.head) {
-        const ensureManagedMeta = (id, name, content) => {
-          let meta = document.getElementById(id)
-          if (!meta) {
-            meta = document.querySelector(`meta[name="${name}"]`)
-            if (meta) {
-              meta.dataset.originalId = meta.id
-              meta.id = id
-              meta.dataset.originalContent = meta.content || ""
-            } else {
-              meta = document.createElement("meta")
-              meta.id = id
-              meta.name = name
-              document.head.append(meta)
-            }
-          }
-          meta.content = content
-        }
-        ensureManagedMeta(
-          maiaStyles.colorSchemeMetaId,
-          "color-scheme",
-          "light dark"
-        )
-        ensureManagedMeta(
-          maiaStyles.themeColorMetaId,
-          "theme-color",
-          theme === "dark" ? maiaStyles.themeColor : "#ffffff"
-        )
-        const viewportMeta = document.querySelector('meta[name="viewport"]')
-        if (viewportMeta) {
-          const current = viewportMeta.content || ""
-          const tokens = current
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean)
-          const missing = [
-            "viewport-fit=cover",
-            "interactive-widget=resizes-content",
-          ].filter((token) => !tokens.includes(token))
-          if (missing.length) {
-            if (viewportMeta.dataset.originalContent === undefined) {
-              viewportMeta.dataset.originalContent = current
-            }
-            viewportMeta.content = [...tokens, ...missing].join(", ")
-          }
-        }
-      }
-      const existingStyle = document.getElementById(maiaStyles.styleId)
-      if (existingStyle) {
-        if (existingStyle.textContent !== maiaStyles.css) {
-          existingStyle.textContent = maiaStyles.css
-        }
-        document.documentElement.classList.add(MAIA_CLASS)
-        return true
-      }
-      const style = document.createElement("style")
-      style.id = maiaStyles.styleId
-      style.textContent = maiaStyles.css
-      styleTarget.append(style)
-      document.documentElement.classList.add(MAIA_CLASS)
-      return true
-    } catch {
-      return false
     }
   }
+  const TYPOGRAPHY_CSS = `
+html:is(.userpatch-maia, .userpatch-hubcloud-typography) {
+  --userpatch-font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@layer userpatch-typography {
+  html:is(.userpatch-maia, .userpatch-hubcloud-typography),
+  html:is(.userpatch-maia, .userpatch-hubcloud-typography) body,
+  html:is(.userpatch-maia, .userpatch-hubcloud-typography) body ${textElements} {
+    font-family: var(--userpatch-font-sans) !important;
+  }
+}
+`
 
   // src/hubcloud/css.js
   const REDESIGN_CSS = `
@@ -5936,8 +5834,7 @@ ${RECOVERY_CSS}
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-4xl: calc(var(--radius) * 2.6);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--userpatch-font-sans);
   color-scheme: dark;
 }
 
@@ -6084,7 +5981,7 @@ hr {
 }
 
 .userpatch-brand-name {
-  font-family: "Inter", "Inter Variable", var(--font-sans) !important;
+  font-family: var(--font-sans) !important;
   font-size: 1.35rem !important;
   font-weight: 700 !important;
   letter-spacing: -0.025em !important;
@@ -7636,22 +7533,23 @@ ${systemThemeCss()}
   }
   const ensureStyles = () => {
     try {
-      if (!document.body || isCloudflareChallenge$1()) {
+      if (!document.body || isCloudflareChallenge()) {
         return false
       }
       const styleTarget = document.head || document.documentElement
       if (!styleTarget) {
         return false
       }
-      if (!document.getElementById("userpatch-hubcloud-google-font")) {
-        const googleFont = document.createElement("link")
-        googleFont.id = GOOGLE_FONT_STYLE_ID
-        googleFont.rel = "stylesheet"
-        googleFont.href = isRecoveryPage()
-          ? FONT_STYLESHEET_URL
-          : CONFIG$1.googleFontUrl
-        styleTarget.append(googleFont)
+      if (!document.getElementById("userpatch-hubcloud-font")) {
+        const font = document.createElement("link")
+        font.id = FONT_STYLE_ID$1
+        font.rel = "stylesheet"
+        font.href = FONT_STYLESHEET_URL
+        font.crossOrigin = "anonymous"
+        styleTarget.append(font)
       }
+      document.documentElement.classList.add("userpatch-hubcloud-typography")
+      normalizeInlineFonts()
       ensureThemeMetadata()
       ensureFavicon()
       const existingStyle = document.getElementById(STYLE_ID$1)
@@ -7660,7 +7558,7 @@ ${systemThemeCss()}
       }
       const style = document.createElement("style")
       style.id = STYLE_ID$1
-      style.textContent = REDESIGN_CSS
+      style.textContent = REDESIGN_CSS + TYPOGRAPHY_CSS
       styleTarget.append(style)
       return true
     } catch {
@@ -7742,7 +7640,7 @@ ${systemThemeCss()}
     let detectionTimeout = 0
     const observer = new MutationObserver(() => processMutations())
     const processMutations = () => {
-      if (isCloudflareChallenge$1()) {
+      if (isCloudflareChallenge()) {
         dismissPageLoader(true)
         return
       }

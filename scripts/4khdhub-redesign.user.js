@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         4K-HDHub Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.2
+// @version      0.6.3
 // @description  Reworks 4K-HDHub with a responsive, system-themed interface, site search, saved season and quality filters, and readable video and audio badges.
 // @author       luminalreason
 // @match        *://4khdhub.one/*
@@ -1447,6 +1447,7 @@ html.userpatch-maia .userpatch-settings-theme .userpatch-season-trigger {
   inline-size: 9rem;
   block-size: 2.25rem;
   margin: 0;
+  font-size: inherit !important;
   anchor-name: --userpatch-theme-trigger;
 }
 html.userpatch-maia .userpatch-theme-picker {
@@ -1553,14 +1554,43 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
 }
 `
 
+  // src/shared/typography.js
+  const FONT_STYLESHEET_URL =
+    "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css"
+  const iconSelectors =
+    "svg, svg *, .material-icons, .material-symbols-outlined, .fa, .fas, .far, .fab, .fal, .fad, .fa-solid, .fa-regular, .fa-brands, .dashicons, .genericon, .glyphicon"
+  const textElements = `:not(:where(${iconSelectors}))`
+  const normalizeInlineFonts = () => {
+    for (const element of document.body.querySelectorAll(
+      `[style*="font" i]${textElements}`
+    )) {
+      if (element.style?.getPropertyPriority("font-family") === "important") {
+        element.style.removeProperty("font-family")
+      }
+    }
+  }
+  const TYPOGRAPHY_CSS = `
+html:is(.userpatch-maia, .userpatch-hubcloud-typography) {
+  --userpatch-font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@layer userpatch-typography {
+  html:is(.userpatch-maia, .userpatch-hubcloud-typography),
+  html:is(.userpatch-maia, .userpatch-hubcloud-typography) body,
+  html:is(.userpatch-maia, .userpatch-hubcloud-typography) body ${textElements} {
+    font-family: var(--userpatch-font-sans) !important;
+  }
+}
+`
+
   // src/shared/styles.js
   let maiaStyles = null
   const initMaiaStyles = (context) => {
-    maiaStyles = context
+    maiaStyles = {
+      ...context,
+      css: context.css + TYPOGRAPHY_CSS,
+    }
   }
   const MAIA_CLASS = "userpatch-maia"
-  const FONT_STYLESHEET_URL =
-    "https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css"
   const ensureStyles = () => {
     try {
       if (isCloudflareChallenge$1() || !maiaStyles.siteSignature()) {
@@ -1574,6 +1604,7 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
         maiaStyles.preInject()
       }
       const theme = ensureSystemTheme()
+      normalizeInlineFonts()
       if (!document.getElementById(maiaStyles.fontStyleId)) {
         const fontStylesheet = document.createElement("link")
         fontStylesheet.id = maiaStyles.fontStyleId
@@ -1691,7 +1722,7 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
     ]),
   })
   const STYLE_ID$1 = "userpatch-4khdhub-maia-style"
-  const FONT_STYLE_ID = "userpatch-4khdhub-inter-font"
+  const FONT_STYLE_ID$1 = "userpatch-4khdhub-inter-font"
   const COLOR_SCHEME_META_ID$1 = "userpatch-4khdhub-color-scheme"
   const THEME_COLOR_META_ID$1 = "userpatch-4khdhub-theme-color"
   const NAV_INDICATOR_CLASS = "userpatch-nav-indicator"
@@ -2196,11 +2227,9 @@ html.userpatch-maia.userpatch-detail-page .userpatch-detail-tabs .userpatch-qual
     filenameLineHeight: 1.45,
     logoWidth: 38,
     logoHeight: 38,
-    googleFontUrl:
-      "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
   })
   const STYLE_ID = "userpatch-hubcloud-redesign-style"
-  const GOOGLE_FONT_STYLE_ID = "userpatch-hubcloud-google-font"
+  const FONT_STYLE_ID = "userpatch-hubcloud-font"
   const COLOR_SCHEME_META_ID = "userpatch-hubcloud-color-scheme"
   const THEME_COLOR_META_ID = "userpatch-hubcloud-theme-color"
   const HEADER_ID = "userpatch-hubcloud-header"
@@ -4694,8 +4723,6 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button 
   color: inherit !important;
   box-shadow: none !important;
   font: inherit;
-  /* The host may only load its regular face, even when CSS requests 500. */
-  font-family: system-ui, sans-serif !important;
   font-weight: 500;
   line-height: 1.25rem;
   cursor: pointer;
@@ -4744,7 +4771,8 @@ html.userpatch-maia .userpatch-fetch-group > .userpatch-fetch-more svg {
 html.userpatch-maia[data-userpatch-fetch-links] :is(.userpatch-fetch-group, .userpatch-fetch-output) .userpatch-btn-label {
   font-size: var(--userpatch-fetch-label-size) !important;
   font-weight: 500 !important;
-  font-family: inherit !important;
+  /* Both the trigger and the server links need a real medium face. */
+  font-family: var(--userpatch-font-sans) !important;
   line-height: 1.25;
   text-box: trim-both cap alphabetic;
 }
@@ -4777,7 +4805,6 @@ html.userpatch-maia .userpatch-fetch-menu {
   position: fixed;
   inset: auto;
   inline-size: max-content;
-  min-inline-size: 9rem;
   max-inline-size: calc(100vw - 1rem);
   max-block-size: calc(100dvh - 1rem);
   overflow: auto;
@@ -4811,7 +4838,7 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu .userpatch
   min-block-size: calc(var(--userpatch-fetch-control-inner-size) + 2px);
   padding: 0.375rem 0.75rem;
   font: inherit;
-  font-family: system-ui, sans-serif !important;
+  font-family: var(--userpatch-font-sans) !important;
   font-size: 0.875rem !important;
   font-weight: 400 !important;
   line-height: 1.35;
@@ -13711,7 +13738,7 @@ ${systemThemeCss(true)}
         ?.remove()
       restoreManagedMeta([COLOR_SCHEME_META_ID$1, THEME_COLOR_META_ID$1])
       document.getElementById(STYLE_ID$1)?.remove()
-      document.getElementById(FONT_STYLE_ID)?.remove()
+      document.getElementById(FONT_STYLE_ID$1)?.remove()
       document.documentElement?.classList.remove(
         MAIA_CLASS,
         "userpatch-detail-page"
@@ -13829,7 +13856,7 @@ ${systemThemeCss(true)}
   })
   initMaiaStyles({
     styleId: STYLE_ID$1,
-    fontStyleId: FONT_STYLE_ID,
+    fontStyleId: FONT_STYLE_ID$1,
     colorSchemeMetaId: COLOR_SCHEME_META_ID$1,
     themeColorMetaId: THEME_COLOR_META_ID$1,
     themeColor: CONFIG$1.themeColor,

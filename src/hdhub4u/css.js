@@ -91,8 +91,7 @@ html.userpatch-maia body {
   line-height: 1.5;
   overscroll-behavior-x: auto;
   overscroll-behavior-y: none;
-  font-family: "Inter Variable", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: var(--userpatch-font-sans) !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

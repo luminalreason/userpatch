@@ -316,8 +316,6 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-group > button 
   color: inherit !important;
   box-shadow: none !important;
   font: inherit;
-  /* The host may only load its regular face, even when CSS requests 500. */
-  font-family: system-ui, sans-serif !important;
   font-weight: 500;
   line-height: 1.25rem;
   cursor: pointer;
@@ -366,7 +364,8 @@ html.userpatch-maia .userpatch-fetch-group > .userpatch-fetch-more svg {
 html.userpatch-maia[data-userpatch-fetch-links] :is(.userpatch-fetch-group, .userpatch-fetch-output) .userpatch-btn-label {
   font-size: var(--userpatch-fetch-label-size) !important;
   font-weight: 500 !important;
-  font-family: inherit !important;
+  /* Both the trigger and the server links need a real medium face. */
+  font-family: var(--userpatch-font-sans) !important;
   line-height: 1.25;
   text-box: trim-both cap alphabetic;
 }
@@ -399,7 +398,6 @@ html.userpatch-maia .userpatch-fetch-menu {
   position: fixed;
   inset: auto;
   inline-size: max-content;
-  min-inline-size: 9rem;
   max-inline-size: calc(100vw - 1rem);
   max-block-size: calc(100dvh - 1rem);
   overflow: auto;
@@ -433,7 +431,7 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-fetch-menu .userpatch
   min-block-size: calc(var(--userpatch-fetch-control-inner-size) + 2px);
   padding: 0.375rem 0.75rem;
   font: inherit;
-  font-family: system-ui, sans-serif !important;
+  font-family: var(--userpatch-font-sans) !important;
   font-size: 0.875rem !important;
   font-weight: 400 !important;
   line-height: 1.35;

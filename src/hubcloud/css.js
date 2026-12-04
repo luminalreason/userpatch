@@ -37,8 +37,7 @@ ${RECOVERY_CSS}
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-4xl: calc(var(--radius) * 2.6);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --font-sans: "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--userpatch-font-sans);
   color-scheme: dark;
 }
 
@@ -185,7 +184,7 @@ hr {
 }
 
 .userpatch-brand-name {
-  font-family: "Inter", "Inter Variable", var(--font-sans) !important;
+  font-family: var(--font-sans) !important;
   font-size: 1.35rem !important;
   font-weight: 700 !important;
   letter-spacing: -0.025em !important;

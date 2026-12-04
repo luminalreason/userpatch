@@ -4,12 +4,10 @@ export const CONFIG = Object.freeze({
   filenameLineHeight: 1.45,
   logoWidth: 38,
   logoHeight: 38,
-  googleFontUrl:
-    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
 })
 
 export const STYLE_ID = "userpatch-hubcloud-redesign-style"
-export const GOOGLE_FONT_STYLE_ID = "userpatch-hubcloud-google-font"
+export const FONT_STYLE_ID = "userpatch-hubcloud-font"
 export const COLOR_SCHEME_META_ID = "userpatch-hubcloud-color-scheme"
 export const THEME_COLOR_META_ID = "userpatch-hubcloud-theme-color"
 export const HEADER_ID = "userpatch-hubcloud-header"

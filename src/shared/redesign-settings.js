@@ -435,6 +435,7 @@ html.userpatch-maia .userpatch-settings-theme .userpatch-season-trigger {
   inline-size: 9rem;
   block-size: 2.25rem;
   margin: 0;
+  font-size: inherit !important;
   anchor-name: --userpatch-theme-trigger;
 }
 html.userpatch-maia .userpatch-theme-picker {

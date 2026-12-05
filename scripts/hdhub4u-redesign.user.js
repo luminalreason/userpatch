@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HDHub4u + HUBLinks Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.5.2
+// @version      0.5.3
 // @description  Reworks HDHub4u and HUBLinks with a shared responsive, system-themed interface and clearer release links.
 // @author       luminalreason
 // @match        *://*/*
@@ -3484,6 +3484,12 @@ html.userpatch-generated-page :is(.note, .note-text) {
     )
 
   // src/shared/fetch-mirrors.js
+  const isHubCloudShare = (url) =>
+    Boolean(
+      url &&
+      /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
+      /^\/drive\/[a-z0-9]{15}\/?$/i.test(url.pathname)
+    )
   const isRelay = (url) =>
     /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
   const isArchive = (url) =>
@@ -3534,11 +3540,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
     if (!share) {
       return null
     }
-    if (
-      /^hubcloud\.[a-z]+$/.test(share.hostname) &&
-      /^\/drive\/[a-z0-9]{15}\/?$/i.test(share.pathname)
-    ) {
-      share.hostname = "hubcloud.pw"
+    if (isHubCloudShare(share)) {
       return share
     }
     if (
@@ -3711,9 +3713,12 @@ html.userpatch-generated-page :is(.note, .note-text) {
     if (provider === "HubCloud" && isHubCloudRecoveryUrl(providerUrl(href))) {
       return providerUrl(href)
     }
-    const host = provider === "HubCloud" ? "hubcloud.pw" : "hubdrive.bar"
+    const matchesProvider = (share) =>
+      provider === "HubCloud"
+        ? isHubCloudShare(share)
+        : share?.hostname === "hubdrive.bar"
     const direct = canonicalShareUrl(href)
-    if (direct?.hostname === host) {
+    if (matchesProvider(direct)) {
       return direct
     }
     const page = await readProviderPage(direct || providerUrl(href))
@@ -3725,7 +3730,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
       return share
     }
     const canonical = canonicalShareUrl(share.href)
-    if (canonical?.hostname === host) {
+    if (matchesProvider(canonical)) {
       return canonical
     }
     const targetPage =
@@ -3735,7 +3740,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
         anchor.getAttribute("href"),
         targetPage.url.href
       )
-      if (linkedShare?.hostname === host) {
+      if (matchesProvider(linkedShare)) {
         return linkedShare
       }
     }
@@ -3921,10 +3926,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
       hits.flatMap((hit) => {
         const share = providerUrl(hit?.url)
         const label = typeof hit?.file_name === "string" && hit.file_name.trim()
-        return label &&
-          share &&
-          canonicalShareUrl(share.href)?.hostname === "hubcloud.pw" &&
-          matches(label)
+        return label && share && isHubCloudShare(share) && matches(label)
           ? [
               {
                 url: share.href,
@@ -4021,7 +4023,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
               /generate\s+(?:direct\s+)?download\s+link/i.test(
                 link.textContent
               )) ||
-              canonicalShareUrl(candidate.href)?.hostname === "hubcloud.pw")
+              isHubCloudShare(candidate))
           )
         }
       )

@@ -7,6 +7,13 @@ import {
 } from "../hubcloud/mirror-rows.js"
 import { isHubCloudRecoveryUrl } from "../hubcloud/recover-url.js"
 
+const isHubCloudShare = (url) =>
+  Boolean(
+    url &&
+    /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
+    /^\/drive\/[a-z0-9]{15}\/?$/i.test(url.pathname)
+  )
+
 const isRelay = (url) =>
   /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
 
@@ -63,11 +70,7 @@ const canonicalShareUrl = (value, base) => {
   if (!share) {
     return null
   }
-  if (
-    /^hubcloud\.[a-z]+$/.test(share.hostname) &&
-    /^\/drive\/[a-z0-9]{15}\/?$/i.test(share.pathname)
-  ) {
-    share.hostname = "hubcloud.pw"
+  if (isHubCloudShare(share)) {
     return share
   }
   if (
@@ -254,9 +257,12 @@ export const resolveProviderShare = async (href, provider) => {
   if (provider === "HubCloud" && isHubCloudRecoveryUrl(providerUrl(href))) {
     return providerUrl(href)
   }
-  const host = provider === "HubCloud" ? "hubcloud.pw" : "hubdrive.bar"
+  const matchesProvider = (share) =>
+    provider === "HubCloud"
+      ? isHubCloudShare(share)
+      : share?.hostname === "hubdrive.bar"
   const direct = canonicalShareUrl(href)
-  if (direct?.hostname === host) {
+  if (matchesProvider(direct)) {
     return direct
   }
 
@@ -269,7 +275,7 @@ export const resolveProviderShare = async (href, provider) => {
     return share
   }
   const canonical = canonicalShareUrl(share.href)
-  if (canonical?.hostname === host) {
+  if (matchesProvider(canonical)) {
     return canonical
   }
 
@@ -280,7 +286,7 @@ export const resolveProviderShare = async (href, provider) => {
       anchor.getAttribute("href"),
       targetPage.url.href
     )
-    if (linkedShare?.hostname === host) {
+    if (matchesProvider(linkedShare)) {
       return linkedShare
     }
   }
@@ -480,10 +486,7 @@ const getRecoveryEntries = async ({ root, url }) => {
     hits.flatMap((hit) => {
       const share = providerUrl(hit?.url)
       const label = typeof hit?.file_name === "string" && hit.file_name.trim()
-      return label &&
-        share &&
-        canonicalShareUrl(share.href)?.hostname === "hubcloud.pw" &&
-        matches(label)
+      return label && share && isHubCloudShare(share) && matches(label)
         ? [
             {
               url: share.href,
@@ -576,7 +579,7 @@ export const fetchReleaseMirrors = async (providers) => {
           (candidate.hostname === page.url.hostname ||
             candidate.hostname === "gamerxyt.com") &&
           /generate\s+(?:direct\s+)?download\s+link/i.test(link.textContent)) ||
-          canonicalShareUrl(candidate.href)?.hostname === "hubcloud.pw")
+          isHubCloudShare(candidate))
       )
     })
     if (!handoff) {

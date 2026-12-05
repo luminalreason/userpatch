@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hub Helper
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.3.4
+// @version      0.3.5
 // @description  Skips "please wait" gate pages, updates outdated HubCloud/HubDrive links, and returns reloaded HubCloud download pages to their original share link. Never clicks buttons, never starts downloads. Toggle it in Violentmonkey.
 // @author       luminalreason
 // @match        *://*/*
@@ -56,7 +56,6 @@
   // Target rewriting
 
   // These are fallback entry points, not authorities over working share pages.
-  const HUBCLOUD_HOST = "hubcloud.pw"
   const HUBDRIVE_HOST = "hubdrive.bar"
 
   const canonicalHostFor = (url) => {
@@ -67,15 +66,6 @@
       .toLowerCase()
       .replace(/\.$/, "")
       .replace(/^www\./, "")
-    // HubCloud uses 15-character IDs under /drive; HubDrive uses numeric IDs
-    // under /file. Requiring a bare brand host and its share path leaves file
-    // subdomains, login/admin pages, and lookalikes alone.
-    if (
-      /^hubcloud\.[a-z]+$/.test(host) &&
-      /^\/drive\/[a-z0-9]{15}\/?$/i.test(url.pathname)
-    ) {
-      return HUBCLOUD_HOST
-    }
     if (
       /^hubdrive\.[a-z]+$/.test(host) &&
       /^\/file\/\d+\/?$/.test(url.pathname)
@@ -84,6 +74,14 @@
     }
     return null
   }
+
+  const isHubCloudShare = (url) =>
+    /^https?:$/.test(url.protocol) &&
+    !url.port &&
+    !url.username &&
+    !url.password &&
+    /^(?:www\.)?hubcloud\.[a-z]+\.?$/i.test(url.hostname) &&
+    /^\/drive\/[a-z0-9]{15}\/?$/i.test(url.pathname)
 
   const normalizeTarget = (value) => {
     try {
@@ -118,8 +116,9 @@
 
   // Failed connections cannot run a userscript; source-link rewriting covers
   // those hosts. Loaded share pages get a DOM check before using this fallback.
-  const redirectOutdatedHost = () => {
-    const target = new URL(normalizeTarget(location.href))
+  const redirectOutdatedHost = (
+    target = new URL(normalizeTarget(location.href))
+  ) => {
     if (target.href === location.href || isDirectFileLink(target.href)) {
       return false
     }
@@ -166,18 +165,19 @@
     }
   }
   const downloadPageUrl = snapshotDownloadPageUrl()
-  const reloadShareId = location.hash.match(
-    /^#userpatch-hubcloud=([a-z0-9]{15})$/i
-  )?.[1]
+  const [, reloadShareId, reloadShareHost] =
+    location.hash.match(
+      /^#userpatch-hubcloud=([a-z0-9]{15})(?:@(hubcloud\.[a-z]+))?$/i
+    ) || []
   // Keep this snapshot after restoring the anchor so recovery cannot repeat.
   const hubShareMigration = location.hash.match(
     /^#userpatch-hub(?:cloud|drive)-migrated(?:=(.*))?$/
   )
 
-  const isHubCloudShareUrl = () =>
-    canonicalHostFor(new URL(location.href)) === HUBCLOUD_HOST
+  const isHubCloudShareUrl = () => isHubCloudShare(new URL(location.href))
 
-  const isHubShareUrl = () => !!canonicalHostFor(new URL(location.href))
+  const isHubShareUrl = () =>
+    isHubCloudShareUrl() || !!canonicalHostFor(new URL(location.href))
 
   const isChallengePage = () =>
     location.pathname.startsWith("/cdn-cgi/challenge-platform/") ||
@@ -210,7 +210,7 @@
       isHubShareUrl() &&
       [...document.querySelectorAll("a[href]")].some((link) => {
         try {
-          return canonicalHostFor(new URL(link.href)) === HUBCLOUD_HOST
+          return isHubCloudShare(new URL(link.href))
         } catch {
           return false
         }
@@ -220,6 +220,24 @@
 
   const recoverOutdatedShareHost = () => {
     if (hubShareMigration || isChallengePage() || isHubSharePage()) {
+      return
+    }
+    if (isHubCloudShareUrl()) {
+      // Only a same-file canonical URL can advertise a new share host.
+      const href = document.querySelector('link[rel="canonical"][href]')?.href
+      const target = href && URL.parse(href)
+      if (
+        target &&
+        target.protocol === "https:" &&
+        isHubCloudShare(target) &&
+        target.hostname !== location.hostname &&
+        target.pathname.replace(/\/$/, "") ===
+          location.pathname.replace(/\/$/, "")
+      ) {
+        target.search = location.search
+        target.hash = location.hash
+        redirectOutdatedHost(target)
+      }
       return
     }
     // Give late-injected share controls time to appear before treating an old
@@ -257,7 +275,22 @@
     ) {
       return false
     }
-    openTarget(`https://${HUBCLOUD_HOST}/drive/${reloadShareId}`)
+    let target
+    try {
+      target = reloadShareHost
+        ? new URL(`https://${reloadShareHost}/drive/${reloadShareId}`)
+        : URL.parse(sessionStorage.getItem("xl") || "")
+    } catch {
+      return false
+    }
+    if (
+      !target ||
+      !isHubCloudShare(target) ||
+      target.pathname !== `/drive/${reloadShareId}`
+    ) {
+      return false
+    }
+    openTarget(target.href)
     console.info("[hub-helper] returned a restored tab to its share page")
     return true
   }
@@ -281,7 +314,7 @@
       const url = new URL(share.value)
       if (
         !/^https?:$/.test(url.protocol) ||
-        canonicalHostFor(url) !== HUBCLOUD_HOST ||
+        !isHubCloudShare(url) ||
         url.pathname !== `/drive/${downloadPageUrl.searchParams.get("id")}` ||
         isDirectFileLink(url.href) ||
         ![...document.querySelectorAll("a[href]")].some((link) =>
@@ -290,13 +323,18 @@
       ) {
         return false
       }
-      const shareUrl = normalizeTarget(url.href)
+      const shareUrl = url.href
       const current = new URL(location.href)
-      const marker = `#userpatch-hubcloud=${downloadPageUrl.searchParams.get("id")}`
+      const id = downloadPageUrl.searchParams.get("id")
+      const marker = `#userpatch-hubcloud=${id}@${url.hostname.replaceAll(/^www\.|\.$/g, "")}`
       let preserved = false
       // The fragment travels with a restored tab even without sessionStorage.
       // Leave existing page anchors and history state alone.
-      if (!current.hash || current.hash === marker) {
+      if (
+        !current.hash ||
+        current.hash === marker ||
+        current.hash === `#userpatch-hubcloud=${id}`
+      ) {
         try {
           if (current.hash !== marker) {
             current.hash = marker

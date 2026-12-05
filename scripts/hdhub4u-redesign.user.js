@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HDHub4u + HUBLinks Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.5.3
+// @version      0.5.4
 // @description  Reworks HDHub4u and HUBLinks with a shared responsive, system-themed interface and clearer release links.
 // @author       luminalreason
 // @match        *://*/*
@@ -2103,6 +2103,9 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
     if (lower.includes("gofile")) {
       return "GoFile"
     }
+    if (/\bzipdisk\b/.test(lower)) {
+      return "ZipDisk Server"
+    }
     if (lower.includes("10gbps") || lower.includes("10 gbps")) {
       return "10Gbps Server"
     }
@@ -2189,6 +2192,7 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
     if (
       text.includes("10gbps") ||
       text.includes("10 gbps") ||
+      /\bzipdisk\b/.test(text) ||
       text.includes("fast cloud")
     ) {
       return "10gbps"
@@ -2349,10 +2353,19 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
           ? "Cloudflare Server"
           : cleanMirrorLabel(button.textContent || "")
       button.textContent = ""
+      if (
+        button.protocol === "https:" &&
+        [
+          "storage.googleapis.com",
+          "video-downloads.googleusercontent.com",
+        ].includes(button.hostname)
+      ) {
+        button.dataset.userpatchDirectMirror = "true"
+      }
       const externalMirror =
-        ["HubDrive", "HubCloud"].includes(button.dataset.userpatchProvider) ||
-        (["10gbps", "pixeldrain", "buzz"].includes(variant) &&
-          button.dataset.userpatchDirectMirror !== "true")
+        button.dataset.userpatchDirectMirror !== "true" &&
+        (["HubDrive", "HubCloud"].includes(button.dataset.userpatchProvider) ||
+          ["10gbps", "pixeldrain", "buzz"].includes(variant))
       const mirrorIcon =
         variant === "telegram"
           ? createTelegramIcon()
@@ -3793,6 +3806,9 @@ html.userpatch-generated-page :is(.note, .note-text) {
     ) {
       return []
     }
+    const shareControls = root
+      .querySelector("input#ilink[readonly]")
+      ?.closest(".input-group")
     const mirrors = new Map()
     for (const link of root.querySelectorAll(
       "a.btn[href], a[id^=pxl][href], a:is(#fsl, #fsl2, #s3, #tgbtn)[href]"
@@ -3800,11 +3816,22 @@ html.userpatch-generated-page :is(.note, .note-text) {
       const mirror = httpsUrl(link.getAttribute("href"), url.href)
       const label = cleanMirrorLabel(link.textContent)
       const variant = getButtonVariant(link)
+      const isUnrecognizedServer =
+        shareControls &&
+        link.parentElement === shareControls.parentElement &&
+        Boolean(
+          shareControls.compareDocumentPosition(link) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        ) &&
+        (/^\s*download\b/i.test(link.textContent) ||
+          link.querySelector(".fa-file-download, .fa-download"))
       if (
         mirror &&
         label &&
         !isWatchOnlineButton(link) &&
-        (variant !== "default" || isDirectFileLink(mirror.href)) &&
+        (variant !== "default" ||
+          isDirectFileLink(mirror.href) ||
+          isUnrecognizedServer) &&
         !mirrors.has(mirror.href)
       ) {
         mirrors.set(mirror.href, {

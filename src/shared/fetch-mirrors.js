@@ -341,6 +341,11 @@ const getMirrors = (page, requestedDownload = false) => {
     return []
   }
 
+  // HubCloud places its server buttons alongside the share-link controls.
+  // Use that placement and the download affordance for unfamiliar servers.
+  const shareControls = root
+    .querySelector("input#ilink[readonly]")
+    ?.closest(".input-group")
   const mirrors = new Map()
   for (const link of root.querySelectorAll(
     "a.btn[href], a[id^=pxl][href], a:is(#fsl, #fsl2, #s3, #tgbtn)[href]"
@@ -348,11 +353,22 @@ const getMirrors = (page, requestedDownload = false) => {
     const mirror = httpsUrl(link.getAttribute("href"), url.href)
     const label = cleanMirrorLabel(link.textContent)
     const variant = getButtonVariant(link)
+    const isUnrecognizedServer =
+      shareControls &&
+      link.parentElement === shareControls.parentElement &&
+      Boolean(
+        shareControls.compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      ) &&
+      (/^\s*download\b/i.test(link.textContent) ||
+        link.querySelector(".fa-file-download, .fa-download"))
     if (
       mirror &&
       label &&
       !isWatchOnlineButton(link) &&
-      (variant !== "default" || isDirectFileLink(mirror.href)) &&
+      (variant !== "default" ||
+        isDirectFileLink(mirror.href) ||
+        isUnrecognizedServer) &&
       !mirrors.has(mirror.href)
     ) {
       mirrors.set(mirror.href, {

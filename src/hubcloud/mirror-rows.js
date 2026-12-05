@@ -40,6 +40,9 @@ export const cleanMirrorLabel = (text) => {
   if (lower.includes("gofile")) {
     return "GoFile"
   }
+  if (/\bzipdisk\b/.test(lower)) {
+    return "ZipDisk Server"
+  }
   if (lower.includes("10gbps") || lower.includes("10 gbps")) {
     return "10Gbps Server"
   }
@@ -133,6 +136,7 @@ export const getButtonVariant = (button) => {
   if (
     text.includes("10gbps") ||
     text.includes("10 gbps") ||
+    /\bzipdisk\b/.test(text) ||
     text.includes("fast cloud")
   ) {
     return "10gbps"
@@ -313,10 +317,19 @@ export const wrapDownloadButtons = (
         : cleanMirrorLabel(button.textContent || "")
     button.textContent = ""
 
+    if (
+      button.protocol === "https:" &&
+      [
+        "storage.googleapis.com",
+        "video-downloads.googleusercontent.com",
+      ].includes(button.hostname)
+    ) {
+      button.dataset.userpatchDirectMirror = "true"
+    }
     const externalMirror =
-      ["HubDrive", "HubCloud"].includes(button.dataset.userpatchProvider) ||
-      (["10gbps", "pixeldrain", "buzz"].includes(variant) &&
-        button.dataset.userpatchDirectMirror !== "true")
+      button.dataset.userpatchDirectMirror !== "true" &&
+      (["HubDrive", "HubCloud"].includes(button.dataset.userpatchProvider) ||
+        ["10gbps", "pixeldrain", "buzz"].includes(variant))
     const mirrorIcon =
       variant === "telegram"
         ? createTelegramIcon()

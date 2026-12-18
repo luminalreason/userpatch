@@ -7,7 +7,7 @@ HubFamily makes the Hub sites look and work like one interface that follows your
 | Script              | Version | Description                                                                                                                                                     |
 | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [4khdhub-redesign]  | 0.6.14  | Redesigns 4K-HDHub with movie and series pages, trailers, site search, and saved season and quality filters.                                                    |
-| [hdhub4u-redesign]  | 0.5.21  | Redesigns HDHub4u and HUBLinks with poster layouts, movie info and screenshots, trailers, quality filters, and consistent download links.                       |
+| [hdhub4u-redesign]  | 0.5.22  | Redesigns HDHub4u and HUBLinks with poster layouts, movie info and screenshots, trailers, quality filters, and consistent download links.                       |
 | [hubcloud-redesign] | 0.6.8   | Redesigns HubCloud and HubCDN download pages with matching server buttons, copy and share buttons, loading progress, and a guide to comparing download mirrors. |
 
 [4khdhub-redesign]: https://github.com/luminalreason/userpatch/raw/main/scripts/4khdhub-redesign.user.js

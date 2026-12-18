@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HDHub4u + HUBLinks Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.5.21
+// @version      0.5.22
 // @description  Reworks HDHub4u and HUBLinks with a shared responsive, system-themed interface and clearer release links.
 // @author       luminalreason
 // @match        *://*/*
@@ -11994,6 +11994,61 @@ ${systemThemeCss()}
     }
   }
 
+  // src/hdhub4u/history.js
+  const hasBackRedirect = () =>
+    Array.from(document.querySelectorAll("script:not([src])")).some(
+      (script) => {
+        const code = script.textContent
+        const target = code.match(
+          /location\.href\s*=\s*["'](https?:\/\/[^"']+)["']/i
+        )?.[1]
+        const url = target && URL.parse(target)
+        return (
+          url &&
+          url.origin !== location.origin &&
+          /history\.pushState\(\s*null\s*,\s*null\s*,\s*location\.href\s*\)/.test(
+            code
+          ) &&
+          /window\.onpopstate\s*=/.test(code) &&
+          /history\.go\(\s*1\s*\)/.test(code)
+        )
+      }
+    )
+  const protectBackNavigation = () => {
+    if (
+      !document.body?.classList.contains("wp-theme-9xhd") ||
+      !document.querySelector("main#main-content.content-wrapper") ||
+      isCloudflareChallenge$1()
+    ) {
+      return
+    }
+    let blocked = false
+    const navigation = window.navigation
+    const preventDuplicate = (event) => {
+      if (
+        event.navigationType === "push" &&
+        event.cancelable &&
+        event.destination.url === location.href &&
+        [null, undefined].includes(event.destination.getState()) &&
+        !isCloudflareChallenge$1() &&
+        hasBackRedirect()
+      ) {
+        event.preventDefault()
+        blocked = true
+      }
+    }
+    navigation?.addEventListener("navigate", preventDuplicate)
+    window.addEventListener(
+      "popstate",
+      (event) => {
+        if (!isCloudflareChallenge$1() && (blocked || hasBackRedirect())) {
+          event.stopImmediatePropagation()
+        }
+      },
+      true
+    )
+  }
+
   // src/hdhub4u/listing.js
   const normalizePagination = (root = document) => {
     for (const list of root.querySelectorAll("ul.pagination")) {
@@ -12251,6 +12306,7 @@ ${systemThemeCss()}
     (document.body?.classList.contains("wp-theme-9xhd") &&
       document.querySelector("main#main-content.content-wrapper"))
   discoverSite(hasSiteSignature, () => {
+    protectBackNavigation()
     initStorage({ openedReleasesKey: CONFIG.storageKeys.openedReleases })
     initPageLoop({
       processPage: processCurrentPage,

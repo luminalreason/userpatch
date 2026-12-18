@@ -37,6 +37,7 @@ import {
 import { MAIA_CSS } from "./css.js"
 import { ensureDetailPage } from "./detail.js"
 import { ensureHeader, prepareSearchNavigation } from "./header-nav.js"
+import { protectBackNavigation } from "./history.js"
 import { createLucideIcon } from "./icons.js"
 import {
   ensureLandingPage,
@@ -135,6 +136,7 @@ const hasSiteSignature = () =>
     document.querySelector("main#main-content.content-wrapper"))
 
 discoverSite(hasSiteSignature, () => {
+  protectBackNavigation()
   initStorage({
     openedReleasesKey: CONFIG.storageKeys.openedReleases,
   })

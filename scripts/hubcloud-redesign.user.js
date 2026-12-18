@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HubCloud Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.5
+// @version      0.6.8
 // @description  A system-themed interface with clearer download choices, link sharing, copy controls, and a guide to compare download mirrors.
 // @author       luminalreason
 // @match        *://*/*
@@ -2646,12 +2646,20 @@ html.userpatch-generated-page :is(.note, .note-text) {
     )
   const isRelay = (url) =>
     /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
+  const isHblinksHost = (hostname) =>
+    /^(?:www\.)?hblinks\.[a-z]+$/i.test(hostname)
   const isArchive = (url) =>
-    /^(?:www\.)?hblinks\.[a-z]+$/.test(url.hostname) &&
-    /^\/archives\/\d+\/?$/.test(url.pathname)
+    isHblinksHost(url.hostname) && /^\/archives\/\d+\/?$/.test(url.pathname)
+  const isDriveHost = (url) =>
+    /^(?:www\.)?hubdrive\.[a-z]+$/i.test(url.hostname)
   const isDrivePack = (url) =>
-    /^hubdrive\.[a-z]+$/.test(url.hostname) &&
-    /^\/packs\/[a-z0-9]+\/?$/i.test(url.pathname)
+    isDriveHost(url) && /^\/packs\/[a-z0-9]+\/?$/i.test(url.pathname)
+  const isDriveShare = (url) =>
+    Boolean(
+      url &&
+      isDriveHost(url) &&
+      (/^\/file\/\d+\/?$/.test(url.pathname) || isDrivePack(url))
+    )
   const isHubCdn = (url) => /^(?:www\.)?hubcdn\.[a-z]+$/.test(url.hostname)
   const isHubCdnShare = (url) =>
     isHubCdn(url) && /^\/file\/[a-z0-9_-]+\/?$/i.test(url.pathname)
@@ -2672,39 +2680,29 @@ html.userpatch-generated-page :is(.note, .note-text) {
       return null
     }
   }
+  const isGamerxyt = (url) => /^(?:www\.)?gamerxyt\.[a-z]+$/i.test(url.hostname)
   const providerUrl = (value, base) => {
     const url = httpsUrl(value, base)
     if (!url || isDirectFileLink(url.href)) {
       return null
     }
-    return canonicalShareUrl(url.href) ||
+    return parseShareUrl(url.href) ||
       isRelay(url) ||
       isArchive(url) ||
       isHubCloudRecoveryUrl(url) ||
       isHubCdnShare(url) ||
       isHubCdnWrapper(url) ||
       (isHubCloudDownloadUrl(url.href) &&
-        (url.hostname === "gamerxyt.com" ||
-          /^hubcloud\.([a-z]+)$/.test(url.hostname)))
+        (isGamerxyt(url) || /^hubcloud\.([a-z]+)$/.test(url.hostname)))
       ? url
       : null
   }
-  const canonicalShareUrl = (value, base) => {
+  const parseShareUrl = (value, base) => {
     const share = httpsUrl(value, base)
     if (!share) {
       return null
     }
-    if (isHubCloudShare(share)) {
-      return share
-    }
-    if (
-      /^hubdrive\.[a-z]+$/.test(share.hostname) &&
-      (/^\/file\/\d+\/?$/.test(share.pathname) || isDrivePack(share))
-    ) {
-      share.hostname = "hubdrive.bar"
-      return share
-    }
-    return null
+    return isHubCloudShare(share) || isDriveShare(share) ? share : null
   }
   const getRelayShareUrl = ({ root, url }) => {
     if (!isRelay(url)) {
@@ -2751,11 +2749,11 @@ html.userpatch-generated-page :is(.note, .note-text) {
     if (isRelay(url)) {
       return ["HubCloud", "HubDrive"].includes(label) ? label : "Source"
     }
-    const share = canonicalShareUrl(url.href)
+    const share = parseShareUrl(url.href)
     if (!share) {
       return null
     }
-    return share.hostname === "hubdrive.bar" ? "HubDrive" : "HubCloud"
+    return isDriveShare(share) ? "HubDrive" : "HubCloud"
   }
   const getHubCdnWrapper = ({ root, url }) => {
     if (isHubCdnWrapper(url)) {
@@ -2868,10 +2866,8 @@ html.userpatch-generated-page :is(.note, .note-text) {
       return providerUrl(href)
     }
     const matchesProvider = (share) =>
-      provider === "HubCloud"
-        ? isHubCloudShare(share)
-        : share?.hostname === "hubdrive.bar"
-    const direct = canonicalShareUrl(href)
+      provider === "HubCloud" ? isHubCloudShare(share) : isDriveShare(share)
+    const direct = parseShareUrl(href)
     if (matchesProvider(direct)) {
       return direct
     }
@@ -2883,14 +2879,14 @@ html.userpatch-generated-page :is(.note, .note-text) {
     if (provider === "HubCloud" && isHubCloudRecoveryUrl(share)) {
       return share
     }
-    const canonical = canonicalShareUrl(share.href)
+    const canonical = parseShareUrl(share.href)
     if (matchesProvider(canonical)) {
       return canonical
     }
     const targetPage =
       share.href !== page.url.href ? await readProviderPage(share) : page
     for (const anchor of targetPage?.root?.querySelectorAll("a[href]") || []) {
-      const linkedShare = canonicalShareUrl(
+      const linkedShare = parseShareUrl(
         anchor.getAttribute("href"),
         targetPage.url.href
       )
@@ -3128,20 +3124,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
         return null
       }
       visited.add(url.href)
-      let page = await readProviderPage(url)
-      const canonical = canonicalShareUrl(url.href)
-      if (
-        !page?.requiresBrowser &&
-        !page?.root &&
-        canonical &&
-        canonical.href !== url.href
-      ) {
-        if (visited.has(canonical.href)) {
-          return null
-        }
-        visited.add(canonical.href)
-        page = await readProviderPage(canonical)
-      }
+      const page = await readProviderPage(url)
       if (!page) {
         return null
       }
@@ -3187,7 +3170,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
             !visited.has(candidate.href) &&
             ((isHubCloudDownloadUrl(candidate.href) &&
               (candidate.hostname === page.url.hostname ||
-                candidate.hostname === "gamerxyt.com") &&
+                isGamerxyt(candidate)) &&
               /generate\s+(?:direct\s+)?download\s+link/i.test(
                 link.textContent
               )) ||
@@ -3203,9 +3186,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
         remaining - 1
       )
     }
-    const readShare = async (href) =>
-      (await readChain(providerUrl(href), 4)) ||
-      readChain(canonicalShareUrl(href), 4)
+    const readShare = (href) => readChain(providerUrl(href), 4)
     const resolveCloud = async (sources) =>
       (await readShare(
         sources.get("Source")?.href || sources.get("HUBLinks")?.href
@@ -4417,10 +4398,12 @@ html.userpatch-maia .userpatch-quality-tab:disabled img {
   // src/shared/quality.js
   const QUALITY_LABELS = Object.freeze({
     all: "All",
-    "4k": "4K (2160p)",
+    "4k": "2160p",
     hd: "HD (1080p)",
     sd: "SD (720p or 480p)",
   })
+  const formatResolution = (text) =>
+    text.replaceAll(/\b(?:4k(?!-hdhub)|2160p)\b/gi, "2160p")
   const RELEASE_QUALITY_PATTERNS = [
     ["4k", /(?:^|[^A-Z0-9])(?:2160P|DS4K|RM4K|4K)(?=$|[^A-Z0-9])/i],
     ["hd", /(?:^|[^A-Z0-9])1080P(?=$|[^A-Z0-9])/i],
@@ -7732,7 +7715,7 @@ ${systemThemeCss()}
       }
     }
     const observePage = () => {
-      observer.observe(document.documentElement, {
+      observer.observe(document, {
         childList: true,
         subtree: true,
         attributes: true,

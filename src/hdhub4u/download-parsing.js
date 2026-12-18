@@ -72,13 +72,20 @@ export const isReleaseAnchor = (anchor) => {
   }
 }
 
+// The header links to the homepage. Only a title slug with a numeric ID
+// identifies a matching movie or series across changing domain suffixes.
+export const isFourKTitle = (anchor) =>
+  /^https?:$/.test(anchor.protocol) &&
+  /^(?:www\.)?4khdhub\.[a-z]+$/i.test(anchor.hostname) &&
+  /^\/[^/]+-\d+\/?$/.test(anchor.pathname)
+
 export const parseReleaseAnchor = (anchor) => {
   const text = normalizeText(anchor.textContent)
   const href = anchor.href
   const size = extractSize(text)
   const title = cleanRowTitle(text, size) || text
   const isWatch = /watch|player/i.test(text) || classifyHost(href) === "watch"
-  const external = /4khdhub\.one/i.test(href)
+  const external = isFourKTitle(anchor)
   const hubProvider = getHubProvider(href, text)
   return {
     title,

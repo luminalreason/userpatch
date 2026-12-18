@@ -3,6 +3,7 @@ import {
   POSTER_BADGE_LABELS,
   USERPATCH_BADGE_DATA,
 } from "../shared/badges.js"
+import { createPosterAudio } from "../shared/detail-info.js"
 import { RELEASE_QUALITY_PATTERNS } from "../shared/quality.js"
 import { createLucideIcon } from "./icons.js"
 
@@ -131,22 +132,14 @@ export const updatePosterBadges = (siteRoot, sharedAudio) => {
     }
   }
 
-  let audio = stack.querySelector(":scope > .userpatch-poster-audio")
+  const audio = stack.querySelector(":scope > .userpatch-poster-audio")
   if (sharedAudio === undefined && audio) {
     badgeList.after(audio)
   } else if (sharedAudio) {
-    if (!audio) {
-      audio = document.createElement("div")
-      audio.className = "userpatch-poster-audio"
-    }
-    const icon = createLucideIcon("audio-lines")
-    icon.classList.add("userpatch-series-language-icon")
-    icon.dataset.userpatchLucideIcon = "audio-lines"
-    const label = document.createElement("span")
-    label.className = "userpatch-series-language-text"
-    label.textContent = sharedAudio
-    audio.replaceChildren(icon, label)
-    badgeList.after(audio)
+    audio?.remove()
+    badgeList.after(
+      createPosterAudio(sharedAudio, createLucideIcon("audio-lines"))
+    )
   } else {
     audio?.remove()
   }

@@ -4,11 +4,11 @@ A collection of browser userscripts by **luminalreason** that make link-shortene
 
 ## Scripts
 
-| Script               | Version | Description                                                                                                                                |
-| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| [hubfamily-redesign] | 0.6.5   | Redesigns 4K-HDHub, HDHub4u, HUBLinks, HubCloud, and HubCDN, shows server links in place, and handles wait pages and outdated share links. |
-| [hub-helper]         | 0.3.5   | Skips link shortener wait pages, updates old HubCloud and HubDrive links, and returns a reloaded download tab to its share page.           |
-| [xd-helper]          | 0.1.0   | Clicks through XD wait pages for you, so you don't have to.                                                                                |
+| Script               | Version | Description                                                                                                                                      |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [hubfamily-redesign] | 0.6.24  | Redesigns 4K-HDHub, HDHub4u, HUBLinks, HubCloud, and HubCDN, shows server links in place, and handles wait pages and outdated share links.       |
+| [hub-helper]         | 0.3.6   | Skips link shortener wait pages, follows same-file HubCloud and HubDrive canonical links, and returns a reloaded download tab to its share page. |
+| [xd-helper]          | 0.1.0   | Clicks through XD wait pages for you, so you don't have to.                                                                                      |
 
 [hubfamily-redesign]: https://github.com/luminalreason/userpatch/raw/main/scripts/hubfamily-redesign.user.js
 [hub-helper]: https://github.com/luminalreason/userpatch/raw/main/scripts/hub-helper.user.js

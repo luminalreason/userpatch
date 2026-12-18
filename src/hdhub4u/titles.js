@@ -56,6 +56,23 @@ export const normalizeListingTitles = (root) => {
       continue
     }
     const { title, progress, ongoing } = parseDisplayTitle(source)
+    // Only inspect release metadata so titles like "The Line" stay unmarked.
+    const suffix = source.slice(title.length)
+    const badges = ["HDTC", "Clean", "Line"].filter((name) =>
+      new RegExp(`\\b${name}\\b`, "i").test(suffix)
+    )
+    const poster = card.querySelector("figure > a")
+    card.querySelector(".userpatch-release-tags")?.remove()
+    if (poster && badges.length) {
+      const tags = document.createElement("span")
+      tags.className = "userpatch-release-tags"
+      for (const name of badges) {
+        const tag = document.createElement("span")
+        tag.textContent = name
+        tags.append(tag)
+      }
+      poster.append(tags)
+    }
     caption.textContent = title
     caption.dataset.userpatchDisplayTitle = title
     card.querySelector(".userpatch-series-progress")?.remove()
@@ -63,10 +80,10 @@ export const normalizeListingTitles = (root) => {
     if (label) {
       card.querySelector("figcaption").append(label)
     }
-    card
-      .querySelector("figure > a")
-      ?.classList.toggle("userpatch-ongoing-poster", ongoing)
-    const accessibleTitle = [title, progress].filter(Boolean).join(" ")
+    poster?.classList.toggle("userpatch-ongoing-poster", ongoing)
+    const accessibleTitle = [title, progress, ...badges]
+      .filter(Boolean)
+      .join(" ")
     for (const link of card.querySelectorAll("a")) {
       link.setAttribute("aria-label", accessibleTitle)
     }

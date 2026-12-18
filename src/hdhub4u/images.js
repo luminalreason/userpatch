@@ -2,8 +2,52 @@ export { setupProgressiveImage } from "../shared/progressive-images.js"
 
 const recoveredPosters = new WeakSet()
 
-// Older listing thumbnails retain myimg.bid, while the matching post images
-// now use myimg.click with the same path. Retry only this confirmed migration.
+const isMyImgPoster = (url) =>
+  url &&
+  /^https:\/\/myimg\.[a-z]+$/i.test(url.origin) &&
+  !url.username &&
+  !url.password &&
+  url.pathname.startsWith("/images/")
+
+// Old listings can outlive an image host. Only retry the identical image
+// path when the linked post itself supplies a replacement origin.
+const findPosterReplacement = async (image, source) => {
+  const poster = URL.parse(source)
+  const link = image.closest("li.thumb figure > a[href]")
+  if (
+    !isMyImgPoster(poster) ||
+    link?.origin !== location.origin ||
+    !/^\/[\w-]+\/?$/.test(link.pathname) ||
+    link.search ||
+    link.hash
+  ) {
+    return null
+  }
+  const response = await fetch(link.href, {
+    mode: "same-origin",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  })
+  if (
+    !response.ok ||
+    !response.headers.get("content-type")?.startsWith("text/html")
+  ) {
+    return null
+  }
+  const page = new DOMParser().parseFromString(
+    await response.text(),
+    "text/html"
+  )
+  const replacement = URL.parse(
+    page.querySelector('meta[property="og:image"]')?.content
+  )
+  return isMyImgPoster(replacement) &&
+    replacement.origin !== poster.origin &&
+    replacement.pathname === poster.pathname
+    ? replacement.href
+    : null
+}
+
 export const setupPosterRecovery = (image) => {
   if (recoveredPosters.has(image)) {
     return
@@ -21,21 +65,25 @@ export const setupPosterRecovery = (image) => {
     parent.classList.add("userpatch-poster-missing")
     parent.append(fallback)
   }
-  const failed = () => {
+  const failed = async () => {
     if (!retried) {
       retried = true
-      try {
-        const url = new URL(image.currentSrc || image.src)
-        if (
-          url.hostname === "myimg.bid" &&
-          url.pathname.startsWith("/images/")
-        ) {
-          url.hostname = "myimg.click"
-          image.removeAttribute("srcset")
-          image.src = url.href
-          return
-        }
-      } catch {}
+      const source = image.currentSrc || image.src
+      const replacement = await findPosterReplacement(image, source).catch(
+        () => null
+      )
+      if (
+        !image.isConnected ||
+        (image.currentSrc || image.src) !== source ||
+        image.naturalWidth
+      ) {
+        return
+      }
+      if (replacement) {
+        image.removeAttribute("srcset")
+        image.src = replacement
+        return
+      }
     }
     showFallback()
   }

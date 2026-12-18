@@ -2,6 +2,7 @@ import { schedulePageProcessing } from "../shared/bootstrap.js"
 import { normalizePathname } from "../shared/dom.js"
 import { bindMobileMenuButton } from "../shared/mobile-menu.js"
 import { positionSelectionIndicator } from "../shared/quality-tabs.js"
+import { formatResolution } from "../shared/quality.js"
 import { createSettingsButton } from "../shared/redesign-settings.js"
 import { HEADER_WORDMARK_DATA_URI } from "./branding.js"
 import { CONFIG } from "./config.js"
@@ -17,7 +18,7 @@ const NAV_LABEL_WORD_FIXES = [
 ]
 
 const normalizeNavItemLabel = (label) => {
-  let text = label
+  let text = formatResolution(label)
   for (const [pattern, replacement] of NAV_LABEL_WORD_FIXES) {
     text = text.replace(pattern, replacement)
   }
@@ -128,7 +129,7 @@ export const collectNavigation = (root = document) => {
   if (fourKButton && isNavHref(fourKButton.getAttribute("href"))) {
     const label =
       normalizeNavItemLabel(normalizeText(fourKButton.textContent)) ||
-      "4K Movies"
+      "2160p Movies"
     items.push({ label, href: fourKButton.getAttribute("href") })
   }
   return items

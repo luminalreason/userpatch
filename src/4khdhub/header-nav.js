@@ -227,6 +227,14 @@ export const setupHeaderNavigation = () => {
       return false
     }
 
+    // The mobile menu copies this list, including the external player promo.
+    for (const link of document.querySelectorAll(
+      "#main-nav .nav-list > li > a.nav-link[href]"
+    )) {
+      if (/^(?:www\.)?hdplay4u\.[a-z]+$/i.test(link.hostname)) {
+        link.parentElement.remove()
+      }
+    }
     applySiteBranding()
     setupHeaderSearch()
     const searchToggle = document.querySelector("header.sticky #search-toggle")

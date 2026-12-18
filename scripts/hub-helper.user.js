@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Hub Helper
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.3.5
-// @description  Skips "please wait" gate pages, updates outdated HubCloud/HubDrive links, and returns reloaded HubCloud download pages to their original share link. Never clicks buttons, never starts downloads. Toggle it in Violentmonkey.
+// @version      0.3.6
+// @description  Skips "please wait" gate pages, follows same-file HubCloud/HubDrive canonical links, and returns reloaded HubCloud download pages to their original share link. Never clicks buttons, never starts downloads. Toggle it in Violentmonkey.
 // @author       luminalreason
 // @match        *://*/*
 // @run-at       document-start
@@ -25,14 +25,6 @@
   const isHttpUrl = (value) =>
     /^https?:\/\//i.test(value) && !value.startsWith(location.href)
 
-  const hostnameOf = (value) => {
-    try {
-      return new URL(value).hostname.toLowerCase()
-    } catch {
-      return ""
-    }
-  }
-
   /** A URL that starts a download the moment it is opened. Never opened by this script. */
   const isDirectFileLink = (url) => {
     const parsed = URL.parse(url)
@@ -53,27 +45,14 @@
     )
   }
 
-  // Target rewriting
-
-  // These are fallback entry points, not authorities over working share pages.
-  const HUBDRIVE_HOST = "hubdrive.bar"
-
-  const canonicalHostFor = (url) => {
-    if (url.port || url.username || url.password) {
-      return null
-    }
-    const host = url.hostname
-      .toLowerCase()
-      .replace(/\.$/, "")
-      .replace(/^www\./, "")
-    if (
-      /^hubdrive\.[a-z]+$/.test(host) &&
-      /^\/file\/\d+\/?$/.test(url.pathname)
-    ) {
-      return HUBDRIVE_HOST
-    }
-    return null
-  }
+  // A rotating suffix alone does not mean a share is outdated.
+  const isHubDriveShare = (url) =>
+    /^https?:$/.test(url.protocol) &&
+    !url.port &&
+    !url.username &&
+    !url.password &&
+    /^(?:www\.)?hubdrive\.[a-z]+\.?$/i.test(url.hostname) &&
+    /^\/file\/\d+\/?$/.test(url.pathname)
 
   const isHubCloudShare = (url) =>
     /^https?:$/.test(url.protocol) &&
@@ -83,48 +62,19 @@
     /^(?:www\.)?hubcloud\.[a-z]+\.?$/i.test(url.hostname) &&
     /^\/drive\/[a-z0-9]{15}\/?$/i.test(url.pathname)
 
-  const normalizeTarget = (value) => {
-    try {
-      const url = new URL(value)
-      if (url.protocol !== "http:" && url.protocol !== "https:") {
-        return value
-      }
-      const canonical = canonicalHostFor(url)
-      if (canonical && url.hostname !== canonical) {
-        url.hostname = canonical
-        return url.href
-      }
-    } catch {
-      // Relative or malformed URL; leave it alone.
-    }
-    return value
-  }
-
-  /** Normalize before the guards so a rewritten URL is still checked. */
   const openTarget = (target) => {
-    const normalized = normalizeTarget(target)
-    if (!isHttpUrl(normalized) || isDirectFileLink(normalized)) {
-      return
+    if (isHttpUrl(target) && !isDirectFileLink(target)) {
+      location.replace(target)
     }
-    if (normalized !== target) {
-      console.info(
-        `[hub-helper] rewrote ${hostnameOf(target)} -> ${hostnameOf(normalized)}`
-      )
-    }
-    location.replace(normalized)
   }
 
-  // Failed connections cannot run a userscript; source-link rewriting covers
-  // those hosts. Loaded share pages get a DOM check before using this fallback.
-  const redirectOutdatedHost = (
-    target = new URL(normalizeTarget(location.href))
-  ) => {
+  const redirectOutdatedHost = (target) => {
     if (target.href === location.href || isDirectFileLink(target.href)) {
       return false
     }
     // The fragment survives HTTP redirects across origins even when storage
     // is blocked. Carry an existing anchor inside the one-attempt marker.
-    const marker = `#userpatch-${target.hostname.split(".")[0]}-migrated`
+    const marker = `#userpatch-${isHubCloudShare(target) ? "hubcloud" : "hubdrive"}-migrated`
     target.hash = target.hash
       ? `${marker}=${encodeURIComponent(target.hash)}`
       : marker
@@ -177,7 +127,7 @@
   const isHubCloudShareUrl = () => isHubCloudShare(new URL(location.href))
 
   const isHubShareUrl = () =>
-    isHubCloudShareUrl() || !!canonicalHostFor(new URL(location.href))
+    isHubCloudShareUrl() || isHubDriveShare(new URL(location.href))
 
   const isChallengePage = () =>
     location.pathname.startsWith("/cdn-cgi/challenge-platform/") ||
@@ -222,31 +172,24 @@
     if (hubShareMigration || isChallengePage() || isHubSharePage()) {
       return
     }
-    if (isHubCloudShareUrl()) {
-      // Only a same-file canonical URL can advertise a new share host.
-      const href = document.querySelector('link[rel="canonical"][href]')?.href
-      const target = href && URL.parse(href)
-      if (
-        target &&
-        target.protocol === "https:" &&
-        isHubCloudShare(target) &&
-        target.hostname !== location.hostname &&
-        target.pathname.replace(/\/$/, "") ===
-          location.pathname.replace(/\/$/, "")
-      ) {
-        target.search = location.search
-        target.hash = location.hash
-        redirectOutdatedHost(target)
-      }
-      return
+    // Only accept a same-file canonical link from the same provider.
+    const href = document.querySelector('link[rel="canonical"][href]')?.href
+    const target = href && URL.parse(href)
+    const matchesShare = isHubCloudShareUrl()
+      ? isHubCloudShare
+      : isHubDriveShare
+    if (
+      target &&
+      target.protocol === "https:" &&
+      matchesShare(target) &&
+      target.hostname !== location.hostname &&
+      target.pathname.replace(/\/$/, "") ===
+        location.pathname.replace(/\/$/, "")
+    ) {
+      target.search = location.search
+      target.hash = location.hash
+      redirectOutdatedHost(target)
     }
-    // Give late-injected share controls time to appear before treating an old
-    // domain as broken. Never force the fallback over a working share page.
-    setTimeout(() => {
-      if (!isChallengePage() && !isHubSharePage()) {
-        redirectOutdatedHost()
-      }
-    }, 8000)
   }
 
   // A share is a destination even before its controls finish loading. Stale
@@ -446,56 +389,6 @@
 
   // Link rewriting
 
-  /**
-   * Rewriting hrefs covers right-click, middle-click, and keyboard open.
-   * Rewriting again on interaction catches links added after the first pass
-   * without keeping a MutationObserver alive on every page.
-   */
-  const rewriteLink = (link) => {
-    if (!(link instanceof HTMLAnchorElement)) {
-      return false
-    }
-    const href = link.href
-    if (!href) {
-      return false
-    }
-    const normalized = normalizeTarget(href)
-    if (normalized === href) {
-      return false
-    }
-    link.href = normalized
-    return true
-  }
-
-  const rewriteOutdatedLinks = () => {
-    const selector = 'a[href*="hubcloud." i], a[href*="hubdrive." i]'
-    let count = 0
-    for (const link of document.querySelectorAll(selector)) {
-      if (rewriteLink(link)) {
-        count += 1
-      }
-    }
-    if (count > 0) {
-      console.info(`[hub-helper] rewrote ${count} outdated link(s)`)
-    }
-  }
-
-  const rewriteLinkFromEvent = (event) => {
-    if (event.type === "keydown" && event.key !== "Enter") {
-      return
-    }
-    const link = event.target.closest?.("a[href]")
-    if (link && rewriteLink(link)) {
-      console.info("[hub-helper] rewrote an outdated link")
-    }
-  }
-
-  const watchLinkIntent = () => {
-    for (const type of ["pointerdown", "contextmenu", "keydown", "click"]) {
-      document.addEventListener(type, rewriteLinkFromEvent, true)
-    }
-  }
-
   // Page flows
 
   /** location.replace keeps skipped gates out of the Back history. */
@@ -566,7 +459,12 @@
 
   const init = () => {
     if (isHubShareUrl()) {
-      recoverOutdatedShareHost()
+      if (isHubCloudShareUrl()) {
+        recoverOutdatedShareHost()
+      } else if (!isChallengePage() && !isHubSharePage()) {
+        // Let late HubDrive controls appear before trusting a canonical link.
+        setTimeout(recoverOutdatedShareHost, 8000)
+      }
       return
     }
     if (reloadShareId && !downloadPageUrl) {
@@ -575,7 +473,6 @@
       }
       return
     }
-    rewriteOutdatedLinks()
     if (downloadPageUrl) {
       // Server-selection pages are destinations, even when storage is blocked.
       if (!preserveDownloadShare()) {
@@ -601,14 +498,6 @@
     } catch {
       // A malformed marker or refused history edit must not retry migration.
     }
-  }
-
-  // Attach before DOMContentLoaded so early right-clicks and middle-clicks are
-  // covered even while the rest of the page is still parsing.
-  // Share pages own their links, including self-links used by Copy Link.
-  // Rewriting them here would override the working domain on interaction.
-  if (!isHubShareUrl()) {
-    watchLinkIntent()
   }
 
   // Redesign can tidy the share controls while the document is still parsing.

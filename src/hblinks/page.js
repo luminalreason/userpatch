@@ -4,15 +4,16 @@ import { setDetailTooltipCleanup } from "../hdhub4u/download-rows.js"
 import { HUB_PROVIDERS, getHubProvider } from "../hdhub4u/provider-marks.js"
 import { createTelegramIcon } from "../hubcloud/icons.js"
 import { addFetchLinks } from "../shared/fetch-links.js"
+import { isHblinksHost as matchesHblinksHost } from "../shared/fetch-mirrors.js"
 import {
   GDFLIX_LOGO_DATA_URI,
   GOFILE_LOGO_DATA_URI,
 } from "../shared/provider-logos.js"
 import { setupProviderTooltip } from "../shared/provider-tooltip.js"
+import { formatResolution } from "../shared/quality.js"
 import { ensureHblinksBranding } from "./branding.js"
 
-export const isHblinksHost = () =>
-  location.hostname.toLowerCase().replace(/^www\./, "") === "hblinks.lol"
+export const isHblinksHost = () => matchesHblinksHost(location.hostname)
 
 const isHblinksArchiveRoute = () =>
   isHblinksHost() && /^\/archives\/\d+\/?$/.test(location.pathname)
@@ -190,12 +191,13 @@ export const ensureHblinksPage = () => {
     )
     const optionTitle = document.createElement("span")
     optionTitle.className = "userpatch-hblinks-option-title"
-    optionTitle.textContent =
+    optionTitle.textContent = formatResolution(
       (combined ? "Servers" : heading) ||
-      (sizeSuffix ? releaseLabel.slice(0, sizeSuffix.index) : releaseLabel) ||
-      getArchiveProvider(firstAnchor.href)?.name ||
-      anchorText ||
-      "Open link"
+        (sizeSuffix ? releaseLabel.slice(0, sizeSuffix.index) : releaseLabel) ||
+        getArchiveProvider(firstAnchor.href)?.name ||
+        anchorText ||
+        "Open link"
+    )
     if (sizeSuffix) {
       const size = document.createElement("span")
       size.className = "userpatch-hblinks-option-size"

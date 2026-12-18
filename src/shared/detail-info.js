@@ -1,3 +1,4 @@
+import { formatResolution } from "../shared/quality.js"
 export const createDetailInfoList = (entries) => {
   const list = document.createElement("dl")
   list.className = "userpatch-info-list"
@@ -12,13 +13,38 @@ export const createDetailInfoList = (entries) => {
     const term = document.createElement("dt")
     term.textContent = `${label}:`
     const description = document.createElement("dd")
-    description.textContent = value
+    description.textContent = /^(quality|prints)$/i.test(label)
+      ? formatResolution(value)
+      : value
     list.append(term, description)
   }
   return list
 }
 
+export const createPosterAudio = (text, icon) => {
+  const audio = document.createElement("div")
+  audio.className = "userpatch-poster-audio"
+  icon.classList.add("userpatch-series-language-icon")
+  icon.dataset.userpatchLucideIcon = "audio-lines"
+  const label = document.createElement("span")
+  label.className = "userpatch-series-language-text"
+  label.textContent = text
+  audio.append(icon, label)
+  return audio
+}
+
 export const DETAIL_INFO_CSS = `
+html.userpatch-maia.userpatch-detail-page .userpatch-poster-audio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  color: var(--maia-foreground);
+  font-size: 0.875rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 html.userpatch-maia.userpatch-detail-page body .userpatch-detail-info {
   container: detail-info / inline-size;
   margin: 0 !important;

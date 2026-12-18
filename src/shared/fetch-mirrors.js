@@ -17,13 +17,22 @@ const isHubCloudShare = (url) =>
 const isRelay = (url) =>
   /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
 
-const isArchive = (url) =>
-  /^(?:www\.)?hblinks\.[a-z]+$/.test(url.hostname) &&
-  /^\/archives\/\d+\/?$/.test(url.pathname)
+export const isHblinksHost = (hostname) =>
+  /^(?:www\.)?hblinks\.[a-z]+$/i.test(hostname)
 
+const isArchive = (url) =>
+  isHblinksHost(url.hostname) && /^\/archives\/\d+\/?$/.test(url.pathname)
+
+// Preserve the supplied host. HubDrive rotates suffixes for both files and packs.
+const isDriveHost = (url) => /^(?:www\.)?hubdrive\.[a-z]+$/i.test(url.hostname)
 const isDrivePack = (url) =>
-  /^hubdrive\.[a-z]+$/.test(url.hostname) &&
-  /^\/packs\/[a-z0-9]+\/?$/i.test(url.pathname)
+  isDriveHost(url) && /^\/packs\/[a-z0-9]+\/?$/i.test(url.pathname)
+const isDriveShare = (url) =>
+  Boolean(
+    url &&
+    isDriveHost(url) &&
+    (/^\/file\/\d+\/?$/.test(url.pathname) || isDrivePack(url))
+  )
 
 const isHubCdn = (url) => /^(?:www\.)?hubcdn\.[a-z]+$/.test(url.hostname)
 const isHubCdnShare = (url) =>
@@ -47,40 +56,32 @@ const httpsUrl = (value, base) => {
   }
 }
 
+// Only accept this rotating relay alongside the tokenized HubCloud endpoint.
+const isGamerxyt = (url) => /^(?:www\.)?gamerxyt\.[a-z]+$/i.test(url.hostname)
+
 const providerUrl = (value, base) => {
   const url = httpsUrl(value, base)
   if (!url || isDirectFileLink(url.href)) {
     return null
   }
-  return canonicalShareUrl(url.href) ||
+  return parseShareUrl(url.href) ||
     isRelay(url) ||
     isArchive(url) ||
     isHubCloudRecoveryUrl(url) ||
     isHubCdnShare(url) ||
     isHubCdnWrapper(url) ||
     (isHubCloudDownloadUrl(url.href) &&
-      (url.hostname === "gamerxyt.com" ||
-        /^hubcloud\.([a-z]+)$/.test(url.hostname)))
+      (isGamerxyt(url) || /^hubcloud\.([a-z]+)$/.test(url.hostname)))
     ? url
     : null
 }
 
-const canonicalShareUrl = (value, base) => {
+const parseShareUrl = (value, base) => {
   const share = httpsUrl(value, base)
   if (!share) {
     return null
   }
-  if (isHubCloudShare(share)) {
-    return share
-  }
-  if (
-    /^hubdrive\.[a-z]+$/.test(share.hostname) &&
-    (/^\/file\/\d+\/?$/.test(share.pathname) || isDrivePack(share))
-  ) {
-    share.hostname = "hubdrive.bar"
-    return share
-  }
-  return null
+  return isHubCloudShare(share) || isDriveShare(share) ? share : null
 }
 
 // The initial relay response carries the same static share destination that
@@ -132,11 +133,11 @@ export const getReleaseProvider = (href, label) => {
   if (isRelay(url)) {
     return ["HubCloud", "HubDrive"].includes(label) ? label : "Source"
   }
-  const share = canonicalShareUrl(url.href)
+  const share = parseShareUrl(url.href)
   if (!share) {
     return null
   }
-  return share.hostname === "hubdrive.bar" ? "HubDrive" : "HubCloud"
+  return isDriveShare(share) ? "HubDrive" : "HubCloud"
 }
 
 // A HubCDN share advertises a mediator URL whose r parameter contains the
@@ -258,10 +259,8 @@ export const resolveProviderShare = async (href, provider) => {
     return providerUrl(href)
   }
   const matchesProvider = (share) =>
-    provider === "HubCloud"
-      ? isHubCloudShare(share)
-      : share?.hostname === "hubdrive.bar"
-  const direct = canonicalShareUrl(href)
+    provider === "HubCloud" ? isHubCloudShare(share) : isDriveShare(share)
+  const direct = parseShareUrl(href)
   if (matchesProvider(direct)) {
     return direct
   }
@@ -274,7 +273,7 @@ export const resolveProviderShare = async (href, provider) => {
   if (provider === "HubCloud" && isHubCloudRecoveryUrl(share)) {
     return share
   }
-  const canonical = canonicalShareUrl(share.href)
+  const canonical = parseShareUrl(share.href)
   if (matchesProvider(canonical)) {
     return canonical
   }
@@ -282,7 +281,7 @@ export const resolveProviderShare = async (href, provider) => {
   const targetPage =
     share.href !== page.url.href ? await readProviderPage(share) : page
   for (const anchor of targetPage?.root?.querySelectorAll("a[href]") || []) {
-    const linkedShare = canonicalShareUrl(
+    const linkedShare = parseShareUrl(
       anchor.getAttribute("href"),
       targetPage.url.href
     )
@@ -538,20 +537,7 @@ export const fetchReleaseMirrors = async (providers) => {
       return null
     }
     visited.add(url.href)
-    let page = await readProviderPage(url)
-    const canonical = canonicalShareUrl(url.href)
-    if (
-      !page?.requiresBrowser &&
-      !page?.root &&
-      canonical &&
-      canonical.href !== url.href
-    ) {
-      if (visited.has(canonical.href)) {
-        return null
-      }
-      visited.add(canonical.href)
-      page = await readProviderPage(canonical)
-    }
+    const page = await readProviderPage(url)
     if (!page) {
       return null
     }
@@ -592,8 +578,7 @@ export const fetchReleaseMirrors = async (providers) => {
         candidate &&
         !visited.has(candidate.href) &&
         ((isHubCloudDownloadUrl(candidate.href) &&
-          (candidate.hostname === page.url.hostname ||
-            candidate.hostname === "gamerxyt.com") &&
+          (candidate.hostname === page.url.hostname || isGamerxyt(candidate)) &&
           /generate\s+(?:direct\s+)?download\s+link/i.test(link.textContent)) ||
           isHubCloudShare(candidate))
       )
@@ -607,9 +592,7 @@ export const fetchReleaseMirrors = async (providers) => {
     )
   }
 
-  const readShare = async (href) =>
-    (await readChain(providerUrl(href), 4)) ||
-    readChain(canonicalShareUrl(href), 4)
+  const readShare = (href) => readChain(providerUrl(href), 4)
 
   const resolveCloud = async (sources) =>
     (await readShare(

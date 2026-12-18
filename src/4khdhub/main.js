@@ -11,6 +11,7 @@ import {
   showRedesignLoader,
 } from "../shared/page-loader.js"
 import { setupProgressiveImage } from "../shared/progressive-images.js"
+import { formatResolution } from "../shared/quality.js"
 import { applyFetchLinksSetting } from "../shared/redesign-settings.js"
 import { applyEpisodeNameSetting } from "../shared/redesign-settings.js"
 import { initStorage } from "../shared/storage.js"
@@ -82,6 +83,19 @@ const processCurrentPage = () => {
     "userpatch-detail-page",
     isDetailPage
   )
+  for (const label of document.querySelectorAll(
+    "#main-nav .nav-link, #swup .quality-badge.badge-4k"
+  )) {
+    if (!label.childElementCount) {
+      const text = formatResolution(label.textContent)
+      if (text !== label.textContent) {
+        label.textContent = text
+      }
+    }
+    if (label.title && label.title !== formatResolution(label.title)) {
+      label.title = formatResolution(label.title)
+    }
+  }
   setupHeaderNavigation()
   setupMobileNavigation()
   if (isDetailPage) {
@@ -176,6 +190,7 @@ document.addEventListener(
   "dragstart",
   (event) => {
     if (
+      document.getElementById(STYLE_ID) &&
       event.target instanceof Element &&
       event.target.closest("li.thumb, figure, img, a")
     ) {

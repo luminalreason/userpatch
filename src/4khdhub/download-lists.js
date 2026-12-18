@@ -5,7 +5,7 @@ import {
   createQualityTabs,
   positionSelectionIndicator,
 } from "../shared/quality-tabs.js"
-import { getReleaseQuality } from "../shared/quality.js"
+import { formatResolution, getReleaseQuality } from "../shared/quality.js"
 import { createSelectOption, createSelectTrigger } from "../shared/select.js"
 import {
   getOpenedReleases,
@@ -96,6 +96,9 @@ const scrollListBelowStickyFilter = (filter, list, section) => {
   window.scrollTo({ top: Math.max(0, targetTop), behavior })
 }
 
+// Release headers mix the site's rotating wordmark with language badges.
+const isSiteBadge = (text) => /^4khdhub(?:\.[a-z]+)?$/i.test(text)
+
 const getAudioBadgeText = (badges) => {
   for (const badge of badges) {
     const style = badge.getAttribute("style") || ""
@@ -105,7 +108,7 @@ const getAudioBadgeText = (badges) => {
       badge.classList.contains("badge-teal")
     ) {
       const text = normalizeText(badge.textContent)
-      if (text) {
+      if (text && !isSiteBadge(text)) {
         return text
       }
     }
@@ -394,8 +397,13 @@ export const setupSeriesReleaseList = (siteRoot) => {
             text
           )
         const isEpisode = /^Episodes?\s+\d+\b/i.test(text)
-        const isSite = /^4khdhub(?:\.com)?$/i.test(text)
-        if (!isSize && !isFormat && !isResolution && !isEpisode && !isSite) {
+        if (
+          !isSize &&
+          !isFormat &&
+          !isResolution &&
+          !isEpisode &&
+          !isSiteBadge(text)
+        ) {
           return text
         }
       }
@@ -1130,7 +1138,7 @@ export const setupSeriesReleaseList = (siteRoot) => {
       }
 
       select.trigger.disabled = false
-      select.value.textContent = selected.label
+      select.value.textContent = formatResolution(selected.label)
       select.versionMarker.hidden = !selected.version
       select.versionMarker.textContent = selected.version
         ? `v${selected.version}`
@@ -1156,7 +1164,7 @@ export const setupSeriesReleaseList = (siteRoot) => {
         ...items.map((item) => {
           const option = createSelectOption(
             item.key,
-            item.label,
+            formatResolution(item.label),
             createLucideIcon("check")
           )
           if (item.version) {

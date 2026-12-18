@@ -1,5 +1,9 @@
+import { HEADER_WORDMARK_DATA_URI as fourKLogo } from "../shared/4khdhub-wordmark.js"
 import { IMDB_PRIMARY_LOGO_DATA_URI } from "../shared/badges.js"
-import { createDetailInfoList } from "../shared/detail-info.js"
+import {
+  createDetailInfoList,
+  createPosterAudio,
+} from "../shared/detail-info.js"
 import { createModeTab } from "../shared/mode-tabs.js"
 import { setupProviderTooltip } from "../shared/provider-tooltip.js"
 import {
@@ -23,6 +27,7 @@ import {
   extractSize,
   isReleaseAnchor,
   parseReleaseAnchor,
+  isFourKTitle,
 } from "./download-parsing.js"
 import {
   buildEpisodeRow,
@@ -35,6 +40,14 @@ import { createLucideIcon } from "./icons.js"
 import { setupProgressiveImage } from "./images.js"
 import { openScreenshotViewer } from "./screenshot-viewer.js"
 import { createSeriesProgress, parseDisplayTitle } from "./titles.js"
+
+const isPlay4uVideo = (url) =>
+  url?.protocol === "https:" &&
+  !url.username &&
+  !url.password &&
+  !url.port &&
+  /^(?:www\.)?(?:hd)?play4u\.[a-z]+$/i.test(url.hostname) &&
+  /^\/video\/[a-z0-9]+\/?$/i.test(url.pathname)
 
 const findPlay4uPlayer = (body, title) => {
   let candidate = null
@@ -51,10 +64,7 @@ const findPlay4uPlayer = (body, title) => {
     }
     // Play4U also hosts full movies, sometimes with generic YouTube titles.
     const url = URL.parse(element.getAttribute("src"), location.href)
-    if (
-      url?.origin === "https://play4u.org" &&
-      /^\/video\/[a-z0-9]+\/?$/i.test(url.pathname)
-    ) {
+    if (isPlay4uVideo(url)) {
       if (trailerSection) {
         return { trailer: url.href, candidate: null }
       }
@@ -78,7 +88,9 @@ const verifyPlay4uTrailer = (url, onTrailer) => {
       const finalUrl = URL.parse(response.finalUrl || url)
       if (
         response.status !== 200 ||
-        finalUrl?.origin !== "https://play4u.org"
+        !isPlay4uVideo(finalUrl) ||
+        finalUrl.pathname.replace(/\/$/, "") !==
+          new URL(url).pathname.replace(/\/$/, "")
       ) {
         return
       }
@@ -86,10 +98,66 @@ const verifyPlay4uTrailer = (url, onTrailer) => {
         /<title\b[^>]*>([^<]*)<\/title>/i
       )?.[1]
       if (/\btrailer\b/i.test(title || "")) {
-        onTrailer(url)
+        onTrailer(finalUrl.href)
       }
     },
   })
+}
+
+const metadataSelector =
+  ':is(.kp-header, [data-attrid="kc:/film/film:reviews"])'
+
+const formatAudio = (value) => {
+  const audio = value
+    .replace(/\s*\/\s*(?:e|m|multi|english\s*)?subs?\s*$/i, "")
+    .trim()
+    .replace(/^(?:dual|multi)\s+audio\s*\[(.+)\]$/i, "$1")
+  let previousChannels = ""
+  return audio
+    .split(/\s+[+&]\s+/)
+    .map((track) => {
+      // Parse the entire annotation so unknown qualifiers stay intact.
+      const match = track
+        .trim()
+        .match(
+          /^([^()]+?)\s+(?:\((?:(STUDIO-DUB|FAN-DUB|ORG)\s+)?DD\s*(\d+\.\d+)\)|DD\s*(\d+\.\d+))$/i
+        )
+      const channels = match?.[3] || match?.[4] || ""
+      const prefix =
+        channels && channels !== previousChannels ? `DD ${channels} ` : ""
+      previousChannels = channels
+      if (!match) {
+        return track.trim()
+      }
+      const dub = match[2] && match[2].toUpperCase() !== "ORG" ? " FAN-DUB" : ""
+      return `${prefix}${match[1]}${dub}`
+    })
+    .join(", ")
+}
+
+const readMetadata = (body) => {
+  const metaValues = new Map()
+  // Some movie posts put the labeled rows beside the title block in a
+  // film reviews container. Download headings also use strong tags.
+  for (const strong of body.querySelectorAll(`${metadataSelector} strong`)) {
+    const cell = strong.closest("div")
+    if (!cell) {
+      continue
+    }
+    const label = normalizeText(strong.textContent).replace(/:$/, "")
+    const full = normalizeText(cell.textContent)
+    let value =
+      label && full.startsWith(label)
+        ? normalizeText(full.slice(label.length).replace(/^:/, ""))
+        : full
+    if (label === "Language") {
+      value = formatAudio(value)
+    }
+    if (label && value && !metaValues.has(label)) {
+      metaValues.set(label, value)
+    }
+  }
+  return metaValues
 }
 
 const extractDetail = () => {
@@ -137,27 +205,14 @@ const extractDetail = () => {
       break
     }
 
-    const metaValues = new Map()
-    for (const strong of body.querySelectorAll(".kp-header strong")) {
-      const cell = strong.closest("div")
-      if (!cell) {
-        continue
-      }
-      const label = normalizeText(strong.textContent).replace(/:$/, "")
-      const full = normalizeText(cell.textContent)
-      const value =
-        label && full.startsWith(label)
-          ? normalizeText(full.slice(label.length).replace(/^:/, ""))
-          : full
-      if (label && value && !metaValues.has(label)) {
-        metaValues.set(label, value)
-      }
-    }
+    const metaValues = readMetadata(body)
     const ratingValue =
       metaValues.get("iMDB Rating") || metaValues.get("IMDb Rating") || ""
     const ratingMatch = ratingValue.match(/([0-9]+(?:\.[0-9]+)?)\s*\/\s*10/)
-    const imdbLink = body.querySelector('.kp-header a[href*="imdb.com"]')
-    const metaRows = []
+    const imdbLink = body.querySelector(
+      `${metadataSelector} a[href*="imdb.com"]`
+    )
+    const metaRows = new Map()
     for (const key of [
       "Stars",
       "Creator",
@@ -168,11 +223,8 @@ const extractDetail = () => {
     ]) {
       const value = metaValues.get(key)
       if (value) {
-        metaRows.push([key, value])
+        metaRows.set(key, value)
       }
-    }
-    if (date) {
-      metaRows.push(["Posted", date])
     }
 
     const releases = []
@@ -388,6 +440,8 @@ const extractDetail = () => {
   }
 }
 
+const pendingMetadata = new WeakMap()
+
 const buildDetailPage = (data) => {
   const root = document.createElement("div")
   root.className = "userpatch-detail-root"
@@ -404,7 +458,10 @@ const buildDetailPage = (data) => {
   brandImage.alt = "HDHub4u"
   brandImage.decoding = "async"
   brand.append(brandImage)
-  panel.append(brand)
+  const brandRow = document.createElement("div")
+  brandRow.className = "userpatch-brand-row"
+  brandRow.append(brand)
+  panel.append(brandRow)
 
   const frame = document.createElement("div")
   frame.className = "userpatch-poster-frame"
@@ -451,11 +508,6 @@ const buildDetailPage = (data) => {
     link.append(logo, value)
     score.append(link)
     panel.append(score)
-  }
-
-  const badges = getDetailBadgeNames(data)
-  if (badges.length) {
-    panel.append(buildPosterBadges(badges))
   }
 
   const mainColumn = document.createElement("div")
@@ -749,12 +801,49 @@ const buildDetailPage = (data) => {
   renderModeRows()
   applyTab(activeTab)
 
-  const infoEntries = [
-    ["Posted", data.date],
-    ...data.metaRows.filter(([label]) => label !== "Posted"),
-    ["Storyline", data.storyline],
-  ]
-  infoPane.append(createDetailInfoList(infoEntries))
+  const renderMetadata = () => {
+    const badges = getDetailBadgeNames(data)
+    panel.querySelector(".userpatch-poster-badges")?.remove()
+    panel.querySelector(".userpatch-poster-audio")?.remove()
+    if (badges.length) {
+      panel.append(buildPosterBadges(badges))
+    }
+    const audio = data.metaRows.get("Language")
+    if (audio) {
+      panel.append(createPosterAudio(audio, createLucideIcon("audio-lines")))
+    }
+    const infoEntries = [
+      ["Posted", data.date],
+      ...data.metaRows,
+      ["Storyline", data.storyline],
+    ]
+    infoPane.querySelector(".userpatch-info-list")?.remove()
+    infoPane.prepend(createDetailInfoList(infoEntries))
+  }
+  renderMetadata()
+  const needsMetadata = () =>
+    !data.metaRows.has("Language") || !data.metaRows.has("Quality")
+  if (needsMetadata()) {
+    pendingMetadata.set(root, () => {
+      const body = document.querySelector("main#main-content main.page-body")
+      if (!body) {
+        return
+      }
+      const values = readMetadata(body)
+      const previousSize = data.metaRows.size
+      for (const key of ["Language", "Quality"]) {
+        if (!data.metaRows.has(key) && values.has(key)) {
+          data.metaRows.set(key, values.get(key))
+        }
+      }
+      if (data.metaRows.size !== previousSize) {
+        renderMetadata()
+      }
+      if (!needsMetadata()) {
+        pendingMetadata.delete(root)
+      }
+    })
+  }
   const trailer = createTrailer(data.trailer)
   if (trailer) {
     infoPane.append(trailer)
@@ -787,8 +876,74 @@ const buildDetailPage = (data) => {
   setDetailTooltipCleanup(setupProviderTooltip(root))
 }
 
+const syncBrandMenu = (root) => {
+  const brand = root.querySelector(".userpatch-detail-brand")
+  if (!brand || !("showPopover" in HTMLElement.prototype)) {
+    return
+  }
+  const source = Array.from(
+    document.querySelectorAll("main.page-body a[href*='4khdhub.']")
+  ).find(isFourKTitle)
+  const existing = root.querySelector(".userpatch-brand-menu")
+  if (!source) {
+    existing?.remove()
+    root.querySelector(".userpatch-brand-toggle")?.remove()
+    return
+  }
+  if (existing) {
+    const link = existing.querySelector("a")
+    if (link.href !== source.href) {
+      link.href = source.href
+    }
+    return
+  }
+
+  const menu = document.createElement("div")
+  menu.className = "userpatch-brand-menu"
+  menu.popover = "auto"
+  const current = document.createElement("span")
+  current.setAttribute("aria-current", "page")
+  current.append(brand.firstElementChild.cloneNode(), "✓")
+  const link = document.createElement("a")
+  link.href = source.href
+  const image = document.createElement("img")
+  image.src = fourKLogo
+  image.alt = "4KHDHub"
+  link.append(image)
+  menu.append(current, link)
+
+  const toggle = document.createElement("button")
+  toggle.type = "button"
+  toggle.className = "userpatch-brand-toggle"
+  toggle.setAttribute("aria-label", "Switch to another site")
+  toggle.popoverTargetElement = menu
+  toggle.append(createLucideIcon("chevron-down"))
+  // The poster panel scrolls independently on desktop. Keep the popover
+  // inside the viewport even when the logo is partially scrolled away.
+  const positionMenu = () => {
+    const rect = brand.getBoundingClientRect()
+    menu.style.setProperty("--brand-left", rect.left + "px")
+    menu.style.setProperty("--brand-top", rect.top + "px")
+    menu.style.setProperty("--brand-width", rect.width + "px")
+  }
+  menu.addEventListener("beforetoggle", (event) => {
+    if (event.newState === "open") {
+      positionMenu()
+      window.addEventListener("scroll", positionMenu, true)
+      window.addEventListener("resize", positionMenu)
+    } else {
+      window.removeEventListener("scroll", positionMenu, true)
+      window.removeEventListener("resize", positionMenu)
+    }
+  })
+  brand.after(toggle, menu)
+}
+
 export const ensureDetailPage = () => {
-  if (document.querySelector(".userpatch-detail-root")) {
+  const root = document.querySelector(".userpatch-detail-root")
+  if (root) {
+    pendingMetadata.get(root)?.()
+    syncBrandMenu(root)
     return true
   }
   const data = extractDetail()
@@ -799,5 +954,6 @@ export const ensureDetailPage = () => {
     return false
   }
   buildDetailPage(data)
+  syncBrandMenu(document.querySelector(".userpatch-detail-root"))
   return true
 }

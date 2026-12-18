@@ -1448,6 +1448,99 @@ html.userpatch-maia .userpatch-poster-panel {
   }
 }
 
+html.userpatch-maia li.thumb:has(.userpatch-release-tags) figure > a > img:is(.userpatch-image-loaded, :not(.userpatch-progressive-image)) {
+  filter: grayscale(1) !important;
+}
+
+html.userpatch-maia li.thumb:has(.userpatch-release-tags) figcaption p {
+  color: var(--maia-muted-foreground) !important;
+}
+
+html.userpatch-maia .userpatch-release-tags {
+  position: absolute;
+  inset: .5rem .5rem auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .25rem;
+  pointer-events: none;
+  z-index: 2;
+}
+
+html.userpatch-maia .userpatch-release-tags > span {
+  padding: .2rem .45rem;
+  border-radius: .25rem;
+  background: rgb(10 10 12 / 88%);
+  color: white;
+  font-size: 10px !important;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+html.userpatch-maia .userpatch-brand-row {
+  position: relative;
+  width: min(100%, 18rem);
+}
+
+html.userpatch-maia .userpatch-brand-toggle {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  transform: translateY(-50%);
+  margin: 0;
+  height: 2.75rem;
+  width: 2.5rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--maia-foreground);
+  cursor: pointer;
+}
+
+html.userpatch-maia .userpatch-brand-toggle svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+html.userpatch-maia .userpatch-brand-menu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: .625rem 0;
+  width: calc(var(--brand-width) - 1.5rem);
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  left: clamp(.5rem, var(--brand-left) + 1.5rem, 100vw - var(--brand-width) + 1rem);
+  top: clamp(.5rem, var(--brand-top) - .625rem, 100dvh - 10.5rem);
+  border: 0;
+  border-radius: .85rem;
+  background: var(--maia-background);
+  color: var(--maia-foreground);
+  box-shadow: 0 0 0 1px var(--maia-border), 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+html.userpatch-maia .userpatch-brand-menu > * {
+  display: grid;
+  grid-template-columns: 1fr 2.5rem;
+  align-items: center;
+  justify-items: center;
+  padding-left: 1rem;
+  height: 4rem;
+}
+
+html.userpatch-maia .userpatch-brand-menu a {
+  margin-top: .75rem;
+}
+
+html.userpatch-maia .userpatch-brand-menu img {
+  width: 100%;
+  height: 4rem;
+  object-fit: contain;
+}
+
 html.userpatch-maia .userpatch-detail-brand {
   display: flex;
   inline-size: min(100%, 18rem);

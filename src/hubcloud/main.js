@@ -102,7 +102,7 @@ const processMutations = () => {
 }
 
 const observePage = () => {
-  observer.observe(document.documentElement, {
+  observer.observe(document, {
     childList: true,
     subtree: true,
     attributes: true,

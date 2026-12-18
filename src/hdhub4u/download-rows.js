@@ -8,6 +8,7 @@ import { addFetchLinks } from "../shared/fetch-links.js"
 import { getReleaseProvider } from "../shared/fetch-mirrors.js"
 import {
   RELEASE_QUALITY_PATTERNS,
+  formatResolution,
   getReleaseQuality,
 } from "../shared/quality.js"
 import { isReleaseOpened, markReleaseOpened } from "../shared/storage.js"
@@ -16,7 +17,7 @@ import { createLucideIcon } from "./icons.js"
 export const getDetailBadgeNames = (data) => {
   const pool = [
     data.title,
-    data.metaRows.map(([, value]) => value).join(" "),
+    ...data.metaRows.values(),
     ...data.releases.map((row) => `${row.title} ${row.size || ""}`),
     ...data.episodes.flatMap((episode) =>
       episode.groups.map(
@@ -132,7 +133,9 @@ export const buildReleaseRow = (row, openedReleases) => {
   copy.className = "userpatch-release-copy"
   const title = document.createElement("div")
   title.className = "userpatch-release-file-title"
-  title.textContent = row.external ? "More formats on 4KHDHub" : row.title
+  title.textContent = row.external
+    ? "More formats on 4KHDHub"
+    : formatResolution(row.title)
   copy.append(title)
 
   const meta = document.createElement("div")
@@ -222,7 +225,7 @@ export const buildEpisodeRow = (episode, group, openedReleases) => {
   meta.className = "userpatch-release-meta"
   if (group.quality) {
     const quality = document.createElement("span")
-    quality.textContent = group.quality.toUpperCase()
+    quality.textContent = formatResolution(group.quality)
     meta.append(quality)
   }
   if (group.size) {

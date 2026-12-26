@@ -213,7 +213,13 @@ export const ensureHblinksPage = () => {
       return rank < 0 ? HUB_PROVIDERS.length : rank
     }
     anchors.sort((a, b) => providerOrder(a) - providerOrder(b))
+    // Instant and Direct can point to the same file within a quality row.
+    const seen = new Set()
     for (const anchor of anchors) {
+      if (seen.has(anchor.href)) {
+        continue
+      }
+      seen.add(anchor.href)
       anchor.classList.add("userpatch-hblinks-action")
       const hubProvider = getArchiveProvider(anchor.href)
       if (hubProvider?.logo) {

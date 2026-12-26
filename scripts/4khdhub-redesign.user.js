@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         4K-HDHub Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.14
+// @version      0.6.15
 // @description  Reworks 4K-HDHub with a responsive, system-themed interface, site search, saved season and quality filters, and readable video and audio badges.
 // @author       luminalreason
 // @match        *://4khdhub.*/*
@@ -2643,6 +2643,23 @@ html.userpatch-maia.userpatch-detail-page .userpatch-detail-tabs .userpatch-qual
       parent.append(group)
     }
   }
+  const appendBypass = (group, url, label) => {
+    const mirror = document.createElement("a")
+    mirror.href = url
+    mirror.target = "_blank"
+    mirror.rel = "noopener noreferrer"
+    mirror.dataset.noSwup = ""
+    if (label === "PixelDrain Bypass") {
+      mirror.dataset.userpatchPixelDrainBypass = "true"
+    }
+    mirror.dataset.userpatchDirectMirror = "true"
+    mirror.className = "btn"
+    mirror.textContent = label
+    const staging = document.createDocumentFragment()
+    staging.append(mirror)
+    wrapDownloadButtons(staging, { guide: false })
+    group.after(staging)
+  }
   const wrapDownloadButtons = (
     root = document,
     { preserveIds = false, guide = true } = {}
@@ -2792,6 +2809,20 @@ html.userpatch-maia.userpatch-detail-page .userpatch-detail-tabs .userpatch-qual
       })
       button.before(group)
       group.append(button, copyBtn)
+      if (
+        button.origin === "https://gofile.io" &&
+        !button.username &&
+        !button.password
+      ) {
+        const idMatch = button.pathname.match(/^\/d\/([a-zA-Z0-9_-]+)\/?$/)
+        if (idMatch) {
+          appendBypass(
+            group,
+            `https://gofilecdn.eu.cc/${idMatch[1]}`,
+            "Go Bypass"
+          )
+        }
+      }
       const mirrorPath =
         !bypass &&
         variant === "pixeldrain" &&
@@ -2801,19 +2832,7 @@ html.userpatch-maia.userpatch-detail-page .userpatch-detail-tabs .userpatch-qual
           if (!url || !group.isConnected) {
             return
           }
-          const mirror = document.createElement("a")
-          mirror.href = url
-          mirror.target = "_blank"
-          mirror.rel = "noopener noreferrer"
-          mirror.dataset.noSwup = ""
-          mirror.dataset.userpatchPixelDrainBypass = "true"
-          mirror.dataset.userpatchDirectMirror = "true"
-          mirror.className = "btn"
-          mirror.textContent = "PixelDrain Bypass"
-          const staging = document.createDocumentFragment()
-          staging.append(mirror)
-          wrapDownloadButtons(staging, { guide: false })
-          group.after(staging)
+          appendBypass(group, url, "PixelDrain Bypass")
         })
       }
     }
@@ -3810,9 +3829,22 @@ html.userpatch-generated-page :is(.note, .note-text) {
       return false
     }
   }
+  const isHubCloudShare = (url) =>
+    Boolean(
+      url &&
+      /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
+      /^\/(?:drive|box)\/[a-z0-9]{15}\/?$/i.test(url.pathname)
+    )
   const isHubCloudDownloadUrl = (value) => {
     try {
       const url = new URL(value, location.href)
+      if (url.pathname.startsWith("/box/")) {
+        return (
+          url.protocol === "https:" &&
+          isHubCloudShare(url) &&
+          Boolean(url.searchParams.get("t")?.trim())
+        )
+      }
       return (
         /^https?:$/.test(url.protocol) &&
         url.pathname === "/hubcloud.php" &&
@@ -3860,12 +3892,6 @@ html.userpatch-generated-page :is(.note, .note-text) {
     )
 
   // src/shared/fetch-mirrors.js
-  const isHubCloudShare = (url) =>
-    Boolean(
-      url &&
-      /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
-      /^\/drive\/[a-z0-9]{15}\/?$/i.test(url.pathname)
-    )
   const isRelay = (url) =>
     /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
   const isHblinksHost = (hostname) =>
@@ -4118,7 +4144,50 @@ html.userpatch-generated-page :is(.note, .note-text) {
     }
     return null
   }
-  const resolvePlayableMirror = async (mirror) => {
+  const resolveTelegramMirror = async (mirror) => {
+    const url = httpsUrl(mirror.url)
+    if (
+      !url ||
+      url.pathname !== "/tg/go" ||
+      !url.searchParams.get("id") ||
+      typeof GM_xmlhttpRequest !== "function"
+    ) {
+      return mirror
+    }
+    return new Promise((resolve) => {
+      const fallback = () => resolve(mirror)
+      GM_xmlhttpRequest({
+        method: "HEAD",
+        url: url.href,
+        anonymous: true,
+        timeout: 5e3,
+        onload: ({ status, finalUrl }) => {
+          const bot = httpsUrl(finalUrl)
+          if (
+            status === 200 &&
+            bot &&
+            bot.href !== url.href &&
+            /^\/[a-z0-9_]+bot\/?$/i.test(bot.pathname) &&
+            bot.searchParams.get("start")?.trim()
+          ) {
+            resolve({
+              ...mirror,
+              url: bot.href,
+            })
+          } else {
+            fallback()
+          }
+        },
+        onerror: fallback,
+        onabort: fallback,
+        ontimeout: fallback,
+      })
+    }).catch(() => mirror)
+  }
+  const resolveMirror = async (mirror) => {
+    if (mirror.variant === "telegram") {
+      return resolveTelegramMirror(mirror)
+    }
     if (mirror.variant !== "10gbps") {
       return mirror
     }
@@ -4681,7 +4750,7 @@ html.userpatch-generated-page :is(.note, .note-text) {
             : "No mirrors found."
           return
         }
-        const resolved = await Promise.all(mirrors.map(resolvePlayableMirror))
+        const resolved = await Promise.all(mirrors.map(resolveMirror))
         if (!results.isConnected) {
           return
         }

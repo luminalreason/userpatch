@@ -1,4 +1,8 @@
-import { isDirectFileLink, isHubCloudDownloadUrl } from "../hubcloud/detect.js"
+import {
+  isDirectFileLink,
+  isHubCloudDownloadUrl,
+  isHubCloudShare,
+} from "../hubcloud/detect.js"
 import {
   cleanMirrorLabel,
   getButtonVariant,
@@ -6,13 +10,6 @@ import {
   wrapDownloadButtons,
 } from "../hubcloud/mirror-rows.js"
 import { isHubCloudRecoveryUrl } from "../hubcloud/recover-url.js"
-
-const isHubCloudShare = (url) =>
-  Boolean(
-    url &&
-    /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
-    /^\/drive\/[a-z0-9]{15}\/?$/i.test(url.pathname)
-  )
 
 const isRelay = (url) =>
   /^greenmotors\.[a-z]+$/.test(url.hostname) && url.searchParams.has("id")
@@ -292,7 +289,51 @@ export const resolveProviderShare = async (href, provider) => {
   return null
 }
 
-export const resolvePlayableMirror = async (mirror) => {
+// HubCloud redirects /tg/go through its bot selector. Only replace the
+// original link when the redirect ends in the bot start URL format.
+const resolveTelegramMirror = async (mirror) => {
+  const url = httpsUrl(mirror.url)
+  if (
+    !url ||
+    url.pathname !== "/tg/go" ||
+    !url.searchParams.get("id") ||
+    typeof GM_xmlhttpRequest !== "function"
+  ) {
+    return mirror
+  }
+
+  return new Promise((resolve) => {
+    const fallback = () => resolve(mirror)
+    GM_xmlhttpRequest({
+      method: "HEAD",
+      url: url.href,
+      anonymous: true,
+      timeout: 5000,
+      onload: ({ status, finalUrl }) => {
+        const bot = httpsUrl(finalUrl)
+        if (
+          status === 200 &&
+          bot &&
+          bot.href !== url.href &&
+          /^\/[a-z0-9_]+bot\/?$/i.test(bot.pathname) &&
+          bot.searchParams.get("start")?.trim()
+        ) {
+          resolve({ ...mirror, url: bot.href })
+        } else {
+          fallback()
+        }
+      },
+      onerror: fallback,
+      onabort: fallback,
+      ontimeout: fallback,
+    })
+  }).catch(() => mirror)
+}
+
+export const resolveMirror = async (mirror) => {
+  if (mirror.variant === "telegram") {
+    return resolveTelegramMirror(mirror)
+  }
   if (mirror.variant !== "10gbps") {
     return mirror
   }

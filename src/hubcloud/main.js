@@ -16,10 +16,7 @@ import {
 } from "./detect.js"
 import { normalizeFileDetails } from "./file-details.js"
 import { normalizeLucideIcons } from "./icons.js"
-import {
-  enableInlineLinks,
-  resolveVisiblePlayableMirrors,
-} from "./inline-links.js"
+import { enableInlineLinks, resolveVisibleMirrors } from "./inline-links.js"
 import { wrapDownloadButtons } from "./mirror-rows.js"
 import { isHubCloudPackPage, normalizePackPage } from "./pack-page.js"
 import { isRecoveryPage, normalizeRecoveryPage } from "./recover-page.js"
@@ -51,7 +48,7 @@ const processPage = () => {
   normalizeActionButtons()
   normalizeLucideIcons()
   wrapDownloadButtons()
-  resolveVisiblePlayableMirrors()
+  resolveVisibleMirrors()
   removeClutter()
   return true
 }

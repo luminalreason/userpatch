@@ -13,7 +13,7 @@ import {
   fetchReleaseMirrors,
   getReleaseProvider,
   renderFetchedMirrors,
-  resolvePlayableMirror,
+  resolveMirror,
   resolveProviderShare,
 } from "./fetch-mirrors.js"
 import {
@@ -219,7 +219,7 @@ export const addFetchLinks = (row, actions) => {
         return
       }
 
-      const resolved = await Promise.all(mirrors.map(resolvePlayableMirror))
+      const resolved = await Promise.all(mirrors.map(resolveMirror))
       if (!results.isConnected) {
         return
       }

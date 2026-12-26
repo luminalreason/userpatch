@@ -235,6 +235,24 @@ const orderDownloadButtons = (root = document) => {
   }
 }
 
+const appendBypass = (group, url, label) => {
+  const mirror = document.createElement("a")
+  mirror.href = url
+  mirror.target = "_blank"
+  mirror.rel = "noopener noreferrer"
+  mirror.dataset.noSwup = ""
+  if (label === "PixelDrain Bypass") {
+    mirror.dataset.userpatchPixelDrainBypass = "true"
+  }
+  mirror.dataset.userpatchDirectMirror = "true"
+  mirror.className = "btn"
+  mirror.textContent = label
+  const staging = document.createDocumentFragment()
+  staging.append(mirror)
+  wrapDownloadButtons(staging, { guide: false })
+  group.after(staging)
+}
+
 export const wrapDownloadButtons = (
   root = document,
   { preserveIds = false, guide = true } = {}
@@ -404,6 +422,22 @@ export const wrapDownloadButtons = (
     button.before(group)
     group.append(button, copyBtn)
 
+    // GoFile CDN only needs the share ID. Never forward query parameters.
+    if (
+      button.origin === "https://gofile.io" &&
+      !button.username &&
+      !button.password
+    ) {
+      const idMatch = button.pathname.match(/^\/d\/([a-zA-Z0-9_-]+)\/?$/)
+      if (idMatch) {
+        appendBypass(
+          group,
+          `https://gofilecdn.eu.cc/${idMatch[1]}`,
+          "Go Bypass"
+        )
+      }
+    }
+
     const mirrorPath =
       !bypass &&
       variant === "pixeldrain" &&
@@ -413,19 +447,7 @@ export const wrapDownloadButtons = (
         if (!url || !group.isConnected) {
           return
         }
-        const mirror = document.createElement("a")
-        mirror.href = url
-        mirror.target = "_blank"
-        mirror.rel = "noopener noreferrer"
-        mirror.dataset.noSwup = ""
-        mirror.dataset.userpatchPixelDrainBypass = "true"
-        mirror.dataset.userpatchDirectMirror = "true"
-        mirror.className = "btn"
-        mirror.textContent = "PixelDrain Bypass"
-        const staging = document.createDocumentFragment()
-        staging.append(mirror)
-        wrapDownloadButtons(staging, { guide: false })
-        group.after(staging)
+        appendBypass(group, url, "PixelDrain Bypass")
       })
     }
   }

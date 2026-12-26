@@ -1,7 +1,7 @@
 import {
   fetchHubCloudMirrors,
   renderFetchedMirrors,
-  resolvePlayableMirror,
+  resolveMirror,
 } from "../shared/fetch-mirrors.js"
 import {
   BUTTON_MAIN_CLASS,
@@ -14,9 +14,9 @@ import { ensureMirrorGuide } from "./mirror-guide.js"
 
 const checkedMirrorUrls = new WeakMap()
 
-export const resolveVisiblePlayableMirrors = () => {
+export const resolveVisibleMirrors = () => {
   for (const link of document.querySelectorAll(
-    `a.${BUTTON_MAIN_CLASS}[data-mirror-type="10gbps"][href]`
+    `a.${BUTTON_MAIN_CLASS}:is([data-mirror-type="10gbps"], [data-mirror-type="telegram"])[href]`
   )) {
     const url = link.href
     if (
@@ -26,16 +26,21 @@ export const resolveVisiblePlayableMirrors = () => {
       continue
     }
     checkedMirrorUrls.set(link, url)
-    void resolvePlayableMirror({ url, variant: "10gbps" }).then((mirror) => {
-      if (!mirror.playable || !link.isConnected || link.href !== url) {
-        return
+    void resolveMirror({ url, variant: link.dataset.mirrorType }).then(
+      (mirror) => {
+        if (mirror.url === url || !link.isConnected || link.href !== url) {
+          return
+        }
+        link.href = mirror.url
+        if (!mirror.playable) {
+          return
+        }
+        link.dataset.userpatchDirectMirror = "true"
+        link
+          .querySelector("svg")
+          ?.replaceWith(createLucideIcon("arrow-down-to-line"))
       }
-      link.dataset.userpatchDirectMirror = "true"
-      link.href = mirror.url
-      link
-        .querySelector("svg")
-        ?.replaceWith(createLucideIcon("arrow-down-to-line"))
-    })
+    )
   }
 }
 
@@ -90,7 +95,7 @@ export const enableInlineLinks = () => {
         const { mirrors, requiresBrowser } = await fetchHubCloudMirrors(
           link.href
         )
-        const resolved = await Promise.all(mirrors.map(resolvePlayableMirror))
+        const resolved = await Promise.all(mirrors.map(resolveMirror))
         if (!results.isConnected) {
           return
         }

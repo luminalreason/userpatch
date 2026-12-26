@@ -38,9 +38,26 @@ export const isDirectFileLink = (url) => {
   }
 }
 
+// Box shares keep the drive ID format and reuse the same path with ?t= for servers.
+export const isHubCloudShare = (url) =>
+  Boolean(
+    url &&
+    /^(?:www\.)?hubcloud\.[a-z]+$/i.test(url.hostname) &&
+    /^\/(?:drive|box)\/[a-z0-9]{15}\/?$/i.test(url.pathname)
+  )
+
 export const isHubCloudDownloadUrl = (value) => {
   try {
     const url = new URL(value, location.href)
+    // Box uses the same file path for the share and the server list.
+    // Both the static button and the click redirect supply a t parameter.
+    if (url.pathname.startsWith("/box/")) {
+      return (
+        url.protocol === "https:" &&
+        isHubCloudShare(url) &&
+        Boolean(url.searchParams.get("t")?.trim())
+      )
+    }
     return (
       /^https?:$/.test(url.protocol) &&
       url.pathname === "/hubcloud.php" &&

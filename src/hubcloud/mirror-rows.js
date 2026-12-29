@@ -266,6 +266,11 @@ export const wrapDownloadButtons = (
     const id = (button.id || "").toLowerCase()
 
     if (
+      // Let the following inline script set the real href before we remove
+      // its target ID and derive the bypass link. DOMContentLoaded retries.
+      (root === document &&
+        document.readyState === "loading" &&
+        /^pxl-\d+$/.test(id)) ||
       id === "download" ||
       id === "button1" ||
       id.includes("generate") ||

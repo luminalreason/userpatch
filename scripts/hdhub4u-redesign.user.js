@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HDHub4u + HUBLinks Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.5.23
+// @version      0.5.24
 // @description  Reworks HDHub4u and HUBLinks with a shared responsive, system-themed interface and clearer release links.
 // @author       luminalreason
 // @match        *://*/*
@@ -2312,6 +2312,9 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
       const text = (button.textContent || "").toLowerCase()
       const id = (button.id || "").toLowerCase()
       if (
+        (root === document &&
+          document.readyState === "loading" &&
+          /^pxl-\d+$/.test(id)) ||
         id === "download" ||
         id === "button1" ||
         id.includes("generate") ||
@@ -3861,6 +3864,18 @@ html.userpatch-generated-page :is(.note, .note-text) {
         }
       : mirror
   }
+  const getPixelDrainOverride = (root, id) => {
+    for (const script of root.querySelectorAll("script:not([src])")) {
+      const match = script.textContent.match(
+        /^\s*(?:var|let|const)\s+pxl\s*=\s*(["'])(https:\/\/[^"'\s]+)\1\s*;\s*(?:\/\/[^\n]*\n\s*)*document\.getElementById\(\s*(["'])(pxl-\d+)\3\s*\)\.href\s*=\s*pxl\s*;?\s*$/
+      )
+      if (match?.[4] === id) {
+        const target = httpsUrl(match[2])
+        return target && getPixelDrainMirrorPath(target.href) ? target : null
+      }
+    }
+    return undefined
+  }
   const getMirrors = (page, requestedDownload = false) => {
     const { root, url } = page
     const card = root.querySelector("#section2 .card, .main > .card")
@@ -3882,7 +3897,17 @@ html.userpatch-generated-page :is(.note, .note-text) {
     for (const link of root.querySelectorAll(
       "a.btn[href], a[id^=pxl][href], a:is(#fsl, #fsl2, #s3, #tgbtn)[href]"
     )) {
-      const mirror = httpsUrl(link.getAttribute("href"), url.href)
+      let mirror = httpsUrl(link.getAttribute("href"), url.href)
+      if (
+        /^pxl-\d+$/.test(link.id) &&
+        mirror &&
+        getPixelDrainMirrorPath(mirror.href)
+      ) {
+        const override = getPixelDrainOverride(root, link.id)
+        if (override !== undefined) {
+          mirror = override
+        }
+      }
       const label = cleanMirrorLabel(link.textContent)
       const variant = getButtonVariant(link)
       const isUnrecognizedServer =

@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         4K-HDHub Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.16
+// @version      0.6.17
 // @description  Reworks 4K-HDHub with a responsive, system-themed interface, site search, saved season and quality filters, and readable video and audio badges.
 // @author       luminalreason
 // @match        *://4khdhub.*/*
 // @run-at       document-start
 // @inject-into  content
 // @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
 // @grant        GM_setClipboard
 // @noframes
 // ==/UserScript==
@@ -2655,6 +2656,20 @@ html.userpatch-maia.userpatch-detail-page .userpatch-detail-tabs .userpatch-qual
     mirror.dataset.userpatchDirectMirror = "true"
     mirror.className = "btn"
     mirror.textContent = label
+    mirror.addEventListener("click", (event) => {
+      if (typeof GM_openInTab !== "function") {
+        return
+      }
+      try {
+        GM_openInTab(mirror.href, {
+          active: true,
+          insert: true,
+        })
+      } catch {
+        return
+      }
+      event.preventDefault()
+    })
     const staging = document.createDocumentFragment()
     staging.append(mirror)
     wrapDownloadButtons(staging, { guide: false })

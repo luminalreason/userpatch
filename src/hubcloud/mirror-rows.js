@@ -247,6 +247,20 @@ const appendBypass = (group, url, label) => {
   mirror.dataset.userpatchDirectMirror = "true"
   mirror.className = "btn"
   mirror.textContent = label
+  // Bypass proxies reject cross-site clicks with hotlink protection. Opening
+  // through the userscript manager starts the tab without a cross-site
+  // initiator, the same way pasting the URL into the address bar does.
+  mirror.addEventListener("click", (event) => {
+    if (typeof GM_openInTab !== "function") {
+      return
+    }
+    try {
+      GM_openInTab(mirror.href, { active: true, insert: true })
+    } catch {
+      return
+    }
+    event.preventDefault()
+  })
   const staging = document.createDocumentFragment()
   staging.append(mirror)
   wrapDownloadButtons(staging, { guide: false })

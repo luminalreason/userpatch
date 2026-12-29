@@ -59,16 +59,36 @@ const collectHblinksRows = (content) =>
     }
   )
 
-const countRowLinks = (rows) =>
-  rows.reduce(
-    (count, row) => count + row.querySelectorAll(":scope > a[href]").length,
-    0
-  )
+const getArchiveLayout = (content) => {
+  const rows = collectHblinksRows(content)
+  if (rows.length < 2) {
+    return null
+  }
 
-// Quality headings and image-only provider paragraphs are the two download
-// layouts. Require several links so incidental provider mentions stand down.
-const isEnoughHblinksRows = (rows) =>
-  rows.length >= 2 && countRowLinks(rows) >= 3
+  const anchorRows = rows.map((row) => [
+    ...row.querySelectorAll(":scope > a[href]"),
+  ])
+  const standaloneProviders = anchorRows.map(([anchor]) =>
+    getArchiveProvider(anchor.href)
+  )
+  // Pack posts use one image-only paragraph per provider for the same file.
+  // Quality and episode posts carry labels and keep their individual rows.
+  const combined =
+    rows.every(
+      (row, i) =>
+        row.matches("p") &&
+        !normalizeText(row.textContent) &&
+        anchorRows[i].length === 1 &&
+        HUB_PROVIDERS.includes(standaloneProviders[i])
+    ) && new Set(standaloneProviders).size === rows.length
+
+  // A pack may have only two linked logos and an unlinked download
+  // image. Keep the three-link minimum for less distinctive layouts.
+  if (!combined && anchorRows.flat().length < 3) {
+    return null
+  }
+  return { rows, anchorRows, combined }
+}
 
 export const isHblinksArchivePage = () => {
   if (
@@ -87,7 +107,7 @@ export const isHblinksArchivePage = () => {
     return false
   }
 
-  return isEnoughHblinksRows(collectHblinksRows(content))
+  return Boolean(getArchiveLayout(content))
 }
 
 export const ensureHblinksPage = () => {
@@ -100,11 +120,12 @@ export const ensureHblinksPage = () => {
     return true
   }
 
-  const rows = collectHblinksRows(content)
-  if (!isEnoughHblinksRows(rows)) {
+  const layout = getArchiveLayout(content)
+  if (!layout) {
     return false
   }
 
+  const { rows, anchorRows, combined } = layout
   const titleText = normalizeText(
     document.title
       .replace(/\s*[–—-]\s*HUBLinks\s*$/i, "")
@@ -144,23 +165,6 @@ export const ensureHblinksPage = () => {
   const options = document.createElement("div")
   options.className = "userpatch-hblinks-options"
   content.append(options)
-
-  const anchorRows = rows.map((row) => [
-    ...row.querySelectorAll(":scope > a[href]"),
-  ])
-  const standaloneProviders = anchorRows.map(([anchor]) =>
-    getArchiveProvider(anchor.href)
-  )
-  // Pack posts use one image-only paragraph per provider for the same file.
-  // Quality and episode posts carry labels and keep their individual rows.
-  const combined =
-    rows.every(
-      (row, i) =>
-        row.matches("p") &&
-        !normalizeText(row.textContent) &&
-        anchorRows[i].length === 1 &&
-        HUB_PROVIDERS.includes(standaloneProviders[i])
-    ) && new Set(standaloneProviders).size === rows.length
 
   for (const [index, row] of rows.entries()) {
     const anchors = combined ? anchorRows.flat() : anchorRows[index]

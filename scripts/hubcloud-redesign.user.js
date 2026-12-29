@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         HubCloud Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.6.10
+// @version      0.6.11
 // @description  A system-themed interface with clearer download choices, link sharing, copy controls, and a guide to compare download mirrors.
 // @author       luminalreason
 // @match        *://*/*
 // @run-at       document-start
 // @inject-into  content
 // @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
 // @noframes
 // ==/UserScript==
 
@@ -1550,6 +1551,20 @@
     mirror.dataset.userpatchDirectMirror = "true"
     mirror.className = "btn"
     mirror.textContent = label
+    mirror.addEventListener("click", (event) => {
+      if (typeof GM_openInTab !== "function") {
+        return
+      }
+      try {
+        GM_openInTab(mirror.href, {
+          active: true,
+          insert: true,
+        })
+      } catch {
+        return
+      }
+      event.preventDefault()
+    })
     const staging = document.createDocumentFragment()
     staging.append(mirror)
     wrapDownloadButtons(staging, { guide: false })

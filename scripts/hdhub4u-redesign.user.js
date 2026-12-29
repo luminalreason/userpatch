@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         HDHub4u + HUBLinks Redesign
 // @namespace    https://github.com/luminalreason/userpatch
-// @version      0.5.24
+// @version      0.5.26
 // @description  Reworks HDHub4u and HUBLinks with a shared responsive, system-themed interface and clearer release links.
 // @author       luminalreason
 // @match        *://*/*
 // @run-at       document-start
 // @inject-into  content
 // @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
 // @noframes
 // ==/UserScript==
 
@@ -2296,6 +2297,20 @@ html.userpatch-maia .userpatch-settings-dialog :is(button:not(:where(.userpatch-
     mirror.dataset.userpatchDirectMirror = "true"
     mirror.className = "btn"
     mirror.textContent = label
+    mirror.addEventListener("click", (event) => {
+      if (typeof GM_openInTab !== "function") {
+        return
+      }
+      try {
+        GM_openInTab(mirror.href, {
+          active: true,
+          insert: true,
+        })
+      } catch {
+        return
+      }
+      event.preventDefault()
+    })
     const staging = document.createDocumentFragment()
     staging.append(mirror)
     wrapDownloadButtons(staging, { guide: false })
@@ -5372,13 +5387,34 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
         )
       }
     )
-  const countRowLinks = (rows) =>
-    rows.reduce(
-      (count, row) => count + row.querySelectorAll(":scope > a[href]").length,
-      0
+  const getArchiveLayout = (content) => {
+    const rows = collectHblinksRows(content)
+    if (rows.length < 2) {
+      return null
+    }
+    const anchorRows = rows.map((row) => [
+      ...row.querySelectorAll(":scope > a[href]"),
+    ])
+    const standaloneProviders = anchorRows.map(([anchor]) =>
+      getArchiveProvider(anchor.href)
     )
-  const isEnoughHblinksRows = (rows) =>
-    rows.length >= 2 && countRowLinks(rows) >= 3
+    const combined =
+      rows.every(
+        (row, i) =>
+          row.matches("p") &&
+          !normalizeText(row.textContent) &&
+          anchorRows[i].length === 1 &&
+          HUB_PROVIDERS.includes(standaloneProviders[i])
+      ) && new Set(standaloneProviders).size === rows.length
+    if (!combined && anchorRows.flat().length < 3) {
+      return null
+    }
+    return {
+      rows,
+      anchorRows,
+      combined,
+    }
+  }
   const isHblinksArchivePage = () => {
     if (
       !isHblinksArchiveRoute() ||
@@ -5394,7 +5430,7 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
     if (!content) {
       return false
     }
-    return isEnoughHblinksRows(collectHblinksRows(content))
+    return Boolean(getArchiveLayout(content))
   }
   const ensureHblinksPage = () => {
     const content = getHblinksEntryContent()
@@ -5405,10 +5441,11 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
     if (content.dataset.userpatchHblinksReady === "true") {
       return true
     }
-    const rows = collectHblinksRows(content)
-    if (!isEnoughHblinksRows(rows)) {
+    const layout = getArchiveLayout(content)
+    if (!layout) {
       return false
     }
+    const { rows, anchorRows, combined } = layout
     const titleText = normalizeText(
       document.title
         .replace(/\s*[–—-]\s*HUBLinks\s*$/i, "")
@@ -5443,20 +5480,6 @@ html.userpatch-maia[data-userpatch-fetch-links] .userpatch-release-row > .userpa
     const options = document.createElement("div")
     options.className = "userpatch-hblinks-options"
     content.append(options)
-    const anchorRows = rows.map((row) => [
-      ...row.querySelectorAll(":scope > a[href]"),
-    ])
-    const standaloneProviders = anchorRows.map(([anchor]) =>
-      getArchiveProvider(anchor.href)
-    )
-    const combined =
-      rows.every(
-        (row, i) =>
-          row.matches("p") &&
-          !normalizeText(row.textContent) &&
-          anchorRows[i].length === 1 &&
-          HUB_PROVIDERS.includes(standaloneProviders[i])
-      ) && new Set(standaloneProviders).size === rows.length
     for (const [index, row] of rows.entries()) {
       const anchors = combined ? anchorRows.flat() : anchorRows[index]
       const firstAnchor = anchors[0]
